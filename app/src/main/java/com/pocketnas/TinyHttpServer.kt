@@ -306,15 +306,15 @@ class TinyHttpServer(
                     serveSyncWindow(out)
                 }
                 method == "GET" && path == "/api/files" -> {
-                    if (!requireAuth(headers, out)) return
+                    if (!requireStorage(headers, out)) return
                     serveFileList(out)
                 }
                 method == "GET" && path == "/api/browse" -> {
-                    if (!requireAuth(headers, out)) return
+                    if (!requireStorage(headers, out)) return
                     serveBrowse(query["path"] ?: "/", out)
                 }
                 method == "GET" && path == "/api/category" -> {
-                    if (!requireAuth(headers, out)) return
+                    if (!requireStorage(headers, out)) return
                     serveCategory(query["type"] ?: "recent", out)
                 }
                 method == "GET" && path == "/api/apps" -> {
@@ -334,15 +334,12 @@ class TinyHttpServer(
                     sendSimple(out, 200, "OK", "application/json", """{"ok":true}""".toByteArray())
                 }
                 method == "GET" && path.startsWith("/files/") -> {
-                    if (!isAuthorized(headers)) {
-                        sendSimple(out, 401, "Unauthorized", "text/plain", "Login required".toByteArray())
-                        return
-                    }
+                    if (!requireStorage(headers, out)) return
                     val rel = URLDecoder.decode(path.removePrefix("/files/"), "UTF-8")
                     serveFile(rel, headers["range"], out)
                 }
                 method == "POST" && path == "/api/upload" -> {
-                    if (!requireAuth(headers, out)) return
+                    if (!requireStorage(headers, out)) return
                     val rawName = headers["x-file-name"] ?: "upload_${System.currentTimeMillis()}"
                     val fileName = File(URLDecoder.decode(rawName, "UTF-8")).name
                     val targetFolder = headers["x-target-folder-encoded"]?.let { URLDecoder.decode(it, "UTF-8") } ?: headers["x-target-folder"]?.takeIf { it.isNotBlank() } ?: "PocketNAS/Backups"
@@ -352,6 +349,14 @@ class TinyHttpServer(
                 else -> sendSimple(out, 404, "Not Found", "text/plain", "Not found".toByteArray())
             }
         }
+    }
+
+    // An existing session must not outlive the owner's storage permission.
+    private fun requireStorage(headers: Map<String, String>, out: OutputStream): Boolean {
+        if (!requireAuth(headers, out)) return false
+        if (MainActivity.storageGranted(context)) return true
+        sendSimple(out, 403, "Forbidden", "application/json", """{"error":"storage_permission_required"}""".toByteArray())
+        return false
     }
 
     private fun requireAuth(headers: Map<String, String>, out: OutputStream): Boolean {
@@ -513,10 +518,6 @@ class TinyHttpServer(
             sendSimple(out, 403, "Forbidden", "application/json", """{"error":"invalid_path"}""".toByteArray())
             return
         }
-        if (!MainActivity.storageGranted(context)) {
-            sendSimple(out, 403, "Forbidden", "application/json", """{"error":"storage_permission_required"}""".toByteArray())
-            return
-        }
         if (!target.exists() || !target.isDirectory) {
             sendSimple(out, 404, "Not Found", "application/json", """{"error":"folder_not_found"}""".toByteArray())
             return
@@ -542,10 +543,6 @@ class TinyHttpServer(
     }
 
     private fun serveCategory(type: String, out: OutputStream) {
-        if (!MainActivity.storageGranted(context)) {
-            sendSimple(out, 403, "Forbidden", "application/json", """{"error":"storage_permission_required"}""".toByteArray())
-            return
-        }
         val results = mutableListOf<File>()
         val category = type.lowercase()
         val exts = when (category) {
