@@ -1,0 +1,26 @@
+# Gradle / Android build outputs
+.gradle/
+**/build/
+*.apk
+*.aab
+*.dex
+*.class
+
+# Local environment / SDK paths
+local.properties
+**/local.properties
+
+# Keystores & signing secrets
+*.jks
+*.keystore
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+*.swp
+.DS_Store
+
+# Packaged archives & temporary verification screenshots
+*.zip
+verification/

@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PocketNAS Server — Setup Preview</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      min-height: 100dvh;
+      background: #000000;
+      color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      justify-content: center;
+      padding: 20px 16px 40px;
+    }
+    .phone {
+      width: 100%;
+      max-width: 400px;
+      background: #000000;
+      padding: 24px 20px 28px;
+      border-radius: 30px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    h1 {
+      font-size: 26px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .sub {
+      font-size: 13px;
+      color: #9ca3af;
+      margin-bottom: 24px;
+    }
+    .status {
+      font-size: 16px;
+      font-weight: 600;
+      color: #4ade80;
+      margin-bottom: 6px;
+    }
+    .status.stopped { color: #f87171; }
+    .url {
+      font-size: 17px;
+      color: #ffffff;
+      margin-bottom: 26px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .btn {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #141414;
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 10px;
+      text-align: center;
+      transition: background 0.15s ease, transform 0.12s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn.ok {
+      border-color: rgba(74, 222, 128, 0.45);
+      color: #4ade80;
+    }
+    .btn.primary {
+      background: #ffffff;
+      color: #000000;
+      border: none;
+      margin-top: 10px;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 2px 14px;
+      font-size: 15px;
+    }
+    .switch {
+      width: 44px;
+      height: 24px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: none;
+      padding: 2px;
+      cursor: pointer;
+      position: relative;
+      transition: background 0.2s ease;
+    }
+    .switch.off { background: #3f3f46; }
+    .switch::after {
+      content: "";
+      display: block;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #000000;
+      transform: translateX(20px);
+      transition: transform 0.2s ease;
+    }
+    .switch.off::after {
+      background: #ffffff;
+      transform: translateX(0);
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      color: #9ca3af;
+      margin: 10px 0 6px;
+    }
+    input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: #0a0a0a;
+      color: #ffffff;
+      font-size: 16px;
+      margin-bottom: 10px;
+      outline: none;
+    }
+    .tip {
+      font-size: 12px;
+      color: #9ca3af;
+      line-height: 1.45;
+      margin-top: 18px;
+    }
+    .toast {
+      text-align: center;
+      font-size: 12px;
+      color: #4ade80;
+      min-height: 18px;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="phone">
+    <h1 style="margin-bottom:24px;">PocketNAS Server</h1>
+
+    <button class="btn" id="storageBtn" onclick="toggleOk(this, '1. All Files Access: OK')">1. Grant All Files Access</button>
+    <button class="btn" id="batteryBtn" onclick="toggleOk(this, '2. Battery Exemption: OK')">2. Disable Battery Optimization</button>
+    <button class="btn" id="notifBtn" onclick="toggleOk(this, '3. Notification Access: OK')">3. Notification Access (optional)</button>
+
+    <div class="row">
+      <span>Auto-start after reboot</span>
+      <button class="switch" id="autoSwitch" onclick="this.classList.toggle('off')" aria-label="Auto-start after reboot"></button>
+    </div>
+
+    <div class="row" style="padding-top:4px;">
+      <span>Background sync only 11 PM – 2 AM</span>
+      <button class="switch" id="nightSwitch" onclick="this.classList.toggle('off')" aria-label="Night sync window"></button>
+    </div>
+
+    <label for="userInput">Username</label>
+    <input id="userInput" type="text" value="vijendra" placeholder="Enter username" />
+
+    <label for="pinInput">Password</label>
+    <input id="pinInput" type="password" value="" placeholder="Enter password" />
+    <button class="btn" onclick="savePin()">Save Credentials</button>
+    <div class="toast" id="toast"></div>
+
+    <button class="btn primary" id="toggleBtn" onclick="toggleServer()">Start Server</button>
+
+    <div id="statusText" class="status"></div>
+    <div style="margin-top:24px;padding-top:16px;border-top:1px solid rgba(255,255,255,0.1);">
+      <div style="font-size:14px;font-weight:600;color:#fff;margin-bottom:8px;">One-Time System Settings</div>
+      <div style="font-size:12.5px;color:#9ca3af;line-height:1.65;">
+        • Turn OFF 'Pause app activity if unused'<br/>
+        • Battery: Unrestricted + Auto-start ON<br/>
+        • Keep your screen lock. Android may need one unlock after a restart.<br/>
+        • Reserve the address on your router. Use trusted Wi-Fi only. HTTP is unencrypted.<br/>
+        • Use a charge limit if available. Stop Server stays off after reboot.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let running = false, saved = false;
+    function toggleOk(btn, okText) {
+      btn.classList.add("ok");
+      btn.textContent = okText;
+    }
+    function savePin() {
+      const val = document.getElementById("pinInput").value.trim();
+      const toast = document.getElementById("toast");
+      saved = val.length >= 8 && val !== "12345678" && !!document.getElementById("userInput").value.trim();
+      if (!saved) {
+        toast.style.color = "#f87171";
+        toast.textContent = "Choose a username and unique password (8+ characters)";
+      } else {
+        toast.style.color = "#4ade80";
+        toast.textContent = "Credentials saved (preview)";
+      }
+    }
+    function toggleServer() {
+      if (!running && !saved) return savePin();
+      running = !running;
+      const st = document.getElementById("statusText");
+      const btn = document.getElementById("toggleBtn");
+      st.textContent = running ? "Example address · http://192.168.1.20:8080" : "";
+      st.classList.toggle("stopped", !running);
+      btn.textContent = running ? "Stop Server" : "Start Server";
+    }
+  </script>
+</body>
+</html>

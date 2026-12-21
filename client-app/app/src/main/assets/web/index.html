@@ -1,0 +1,2728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Vijendra — Personal Cloud</title>
+  <style>
+    :root {
+      --bar: rgba(255, 255, 255, 0.72);
+      --bg:
+        radial-gradient(ellipse at 12% 10%, rgba(56, 189, 248, 0.16) 0%, transparent 45%),
+        radial-gradient(ellipse at 88% 18%, rgba(168, 85, 247, 0.14) 0%, transparent 48%),
+        radial-gradient(ellipse at 50% 92%, rgba(20, 184, 166, 0.12) 0%, transparent 52%),
+        #f4f7fb;
+      --surface: rgba(241, 245, 249, 0.85);
+      --card: rgba(255, 255, 255, 0.78);
+      --login-bg:
+        radial-gradient(ellipse at 32% 28%, rgba(214, 208, 202, 0.55) 0%, transparent 52%),
+        radial-gradient(ellipse at 72% 22%, rgba(220, 218, 224, 0.55) 0%, transparent 50%),
+        radial-gradient(ellipse at 20% 78%, rgba(208, 210, 214, 0.45) 0%, transparent 55%),
+        linear-gradient(180deg, #fafaf9 0%, #e7e5e4 100%);
+      --border: rgba(24, 24, 27, 0.12);
+      --tile-border: transparent;
+      --text: #18181b;
+      --muted: #52525b;
+      --accent: #3f3f46;
+      --accent-hover: #18181b;
+      --ok: #16a34a;
+      --bar-track: #d4d4d8;
+      --hover: rgba(24, 24, 27, 0.05);
+      --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.05);
+      --shadow-md: 0 20px 50px rgba(0, 0, 0, 0.09);
+    }
+    html.dark, body.dark {
+      --bar: #000000;
+      --bg: #000000;
+      --surface: #0d0d0d;
+      --card: #0a0a0a;
+      --login-bg: #000000;
+      --border: rgba(255, 255, 255, 0.14);
+      --tile-border: transparent;
+      --text: #ffffff;
+      --muted: #9ca3af;
+      --accent: #d4d4d8;
+      --accent-hover: #ffffff;
+      --ok: #4ade80;
+      --bar-track: #1f1f1f;
+      --hover: #141414;
+      --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.6);
+      --shadow-md: 0 18px 44px rgba(0, 0, 0, 0.8);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; scrollbar-width: none; -ms-overflow-style: none; }
+    *::-webkit-scrollbar { display: none; width: 0; height: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+    .hidden { display: none !important; }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(14px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.94); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    /* Floating spherical top bar */
+    .topbar {
+      background: var(--bar);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: var(--text);
+      height: 58px;
+      margin: max(12px, env(safe-area-inset-top)) 12px 0;
+      padding: 0 18px;
+      border-radius: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: max(12px, env(safe-area-inset-top));
+      z-index: 10;
+      border: 1px solid var(--border);
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.08);
+    }
+    body.dark .topbar, html.dark .topbar {
+      color: #fff;
+      background: rgba(16, 16, 16, 0.92);
+      border-color: rgba(255, 255, 255, 0.14);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.72);
+    }
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .topbar h1 {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+    }
+    .icon-btn {
+      background: transparent;
+      border: none;
+      color: inherit;
+      cursor: pointer;
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.18s ease, transform 0.15s ease;
+    }
+    .icon-btn:hover { background: var(--hover); }
+    body.dark .icon-btn:hover, html.dark .icon-btn:hover { background: rgba(255,255,255,0.14); }
+    .icon-btn:active { transform: scale(0.93); }
+
+    /* Login screen */
+    .login-wrap {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 22px;
+      background: var(--login-bg);
+      padding: 24px 20px;
+    }
+    @keyframes floatLogo {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+    .hero-brand {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      animation: popIn 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .hero-logo-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      animation: floatLogo 3.8s ease-in-out infinite;
+    }
+    .hero-logo-wrap::before {
+      content: "";
+      position: absolute;
+      inset: -10px;
+      border-radius: 30px;
+      background: linear-gradient(135deg, rgba(59,130,246,0.45), rgba(168,85,247,0.45), rgba(236,72,153,0.35));
+      filter: blur(18px);
+      z-index: 0;
+    }
+    .hero-logo-wrap svg { position: relative; z-index: 1; }
+    .logo-dark { display: none; }
+    .logo-light { display: block; }
+    body.dark .logo-light, html.dark .logo-light { display: none; }
+    body.dark .logo-dark, html.dark .logo-dark { display: block; }
+    .hero-logo-wrap::before {
+      background: linear-gradient(135deg, rgba(14,165,233,0.28), rgba(99,102,241,0.28));
+    }
+    body.dark .hero-logo-wrap::before, html.dark .hero-logo-wrap::before {
+      background: linear-gradient(135deg, rgba(34,211,238,0.45), rgba(168,85,247,0.45), rgba(52,211,153,0.35));
+    }
+    .hero-wordmark {
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      background: linear-gradient(135deg, #2563eb 0%, #7c3aed 50%, #ec4899 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero-tagline {
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 1.6px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .login-card {
+      width: 100%;
+      max-width: 390px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 32px 26px 28px;
+      box-shadow: var(--shadow-md);
+      animation: popIn 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+      z-index: 1;
+    }
+    body.dark .login-card, html.dark .login-card {
+      background: #0a0a0a;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+    }
+    body.dark .btn, html.dark .btn {
+      background: #ffffff;
+      border: 1px solid #ffffff;
+      color: #000000;
+      box-shadow: none;
+    }
+    body.dark .btn:hover, html.dark .btn:hover {
+      background: #e5e5e5;
+    }
+    body.dark .sidebar, html.dark .sidebar {
+      background: #000000;
+    }
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+    .status-chip .dot { width: 7px; height: 7px; }
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .input-icon {
+      position: absolute;
+      left: 13px;
+      color: var(--muted);
+      display: inline-flex;
+      pointer-events: none;
+      transition: color 0.15s ease;
+    }
+    .field .input-wrap input {
+      padding-left: 42px;
+      padding-top: 11px;
+      padding-bottom: 11px;
+      border-radius: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .field .input-wrap input:focus {
+      background: var(--bg);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+    }
+    .field .input-wrap:focus-within .input-icon { color: var(--text); }
+    .pin-wrap { position: relative; }
+    .field .pin-wrap input { padding-right: 44px; }
+    .pin-eye {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 15px;
+      padding: 4px 6px;
+      border-radius: 6px;
+    }
+    .pin-eye:hover { color: var(--text); background: var(--surface); }
+    .login-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.2);
+    }
+    .login-card h2 { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+    .login-sub { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+    .field { margin-bottom: 15px; }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .field input {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 14px;
+      color: var(--text);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .field input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+    }
+    .login-error {
+      color: #ef4444;
+      font-size: 12px;
+      min-height: 18px;
+      margin-bottom: 8px;
+    }
+    .btn {
+      background: #27272a;
+      color: #fff;
+      border: 1px solid #27272a;
+      padding: 11px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.15s ease, background 0.2s ease;
+    }
+    .btn:hover { background: #18181b; transform: translateY(-1px); }
+    .btn:active { transform: translateY(0) scale(0.98); }
+    .btn.secondary {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Dashboard icon grid */
+    .main {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 28px 18px 48px;
+    }
+    .tile-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      justify-items: stretch;
+    }
+    @media (min-width: 600px) {
+      .tile-grid {
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 18px;
+      }
+    }
+    @media (max-width: 520px) {
+      #userBadge { display: none; }
+      .topbar .icon-btn { white-space: nowrap; }
+      .tile { padding: 16px 10px 14px; }
+    }
+    .tile {
+      width: 100%;
+      background: transparent !important;
+      border: none !important;
+      outline: none !important;
+      box-shadow: none !important;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 18px 12px 14px;
+      border-radius: 26px;
+      opacity: 0;
+      animation: fadeSlideUp 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .tile:hover {
+        transform: translateY(-5px);
+        background: transparent !important;
+      }
+      .tile:hover .tile-icon { transform: scale(1.09) rotate(-2deg); }
+    }
+    .tile:active { transform: scale(0.95); }
+    .tile:active .tile-icon { transform: scale(0.94); }
+    .tile-icon {
+      width: 66px;
+      height: 66px;
+      border-radius: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: none !important;
+      outline: none !important;
+      box-shadow: none !important;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    body.dark .tile-icon, html.dark .tile-icon {
+      box-shadow: none !important;
+    }
+    .tile-icon svg {
+      stroke: var(--icon-color, #18181b) !important;
+    }
+    .tile-icon svg [fill="#fff"] {
+      fill: var(--icon-color, #18181b) !important;
+    }
+    .tile:hover .tile-icon { transform: scale(1.09) rotate(-2deg); }
+    .tile-icon.g-storage   { --icon-color: #64748b; background: rgba(100, 116, 139, 0.14); }
+    .tile-icon.g-downloads { --icon-color: #f59e0b; background: rgba(245, 158, 11, 0.14); }
+    .tile-icon.g-analysis  { --icon-color: #06b6d4; background: rgba(6, 182, 212, 0.14); }
+    .tile-icon.g-images    { --icon-color: #a855f7; background: rgba(168, 85, 247, 0.14); }
+    .tile-icon.g-audio     { --icon-color: #14b8a6; background: rgba(20, 184, 166, 0.14); }
+    .tile-icon.g-videos    { --icon-color: #f43f5e; background: rgba(244, 63, 94, 0.14); }
+    .tile-icon.g-docs      { --icon-color: #3b82f6; background: rgba(59, 130, 246, 0.14); }
+    .tile-icon.g-apps      { --icon-color: #22c55e; background: rgba(34, 197, 94, 0.14); }
+    .tile-icon.g-newfiles  { --icon-color: #71717a; background: rgba(113, 113, 122, 0.14); }
+    .tile-icon.g-remote    { --icon-color: #ec4899; background: rgba(236, 72, 153, 0.14); }
+    .tile-icon.g-messages  { --icon-color: #10b981; background: rgba(16, 185, 129, 0.14); }
+    .msg-filters {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 10px;
+      margin-bottom: 8px;
+    }
+    .msg-pill {
+      flex: 0 0 auto;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .msg-pill.active {
+      background: var(--text);
+      color: var(--bg);
+      border-color: var(--text);
+    }
+    .msg-item {
+      padding: 13px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--card);
+    }
+    .msg-item:last-child { border-bottom: none; }
+    .msg-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 3px;
+    }
+    .msg-app {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: #10b981;
+    }
+    .msg-time { font-size: 11px; color: var(--muted); }
+    .msg-title { font-size: 14px; font-weight: 600; color: var(--text); }
+    .msg-text { font-size: 13px; color: var(--muted); margin-top: 2px; word-break: break-word; }
+    #sectionView { animation: fadeIn 0.25s ease; }
+    .tile-icon.plain {
+      border: none;
+      background: transparent;
+    }
+    .tile-title {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text);
+      margin-bottom: 2px;
+    }
+    .tile-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Category / folder browser */
+    .browser-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .crumbs {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      flex-wrap: wrap;
+    }
+    .crumb-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      color: var(--text);
+    }
+    .file-list {
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      overflow: hidden;
+    }
+    .file-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--card);
+    }
+    .file-row:last-child { border-bottom: none; }
+    .file-row:hover { background: var(--hover); }
+    .file-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      flex: 1;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .file-info > div:last-child { min-width: 0; }
+    .fab-upload {
+      display: none !important;
+      position: fixed;
+      right: 18px;
+      bottom: 20px;
+      width: 46px;
+      height: 46px;
+      border-radius: 16px;
+      border: none;
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+      color: #fff;
+      font-size: 24px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 24px rgba(37, 99, 235, 0.38);
+      z-index: 25;
+      transition: transform 0.18s ease, box-shadow 0.2s ease;
+    }
+    .fab-upload:hover { transform: translateY(-2px) scale(1.04); }
+    .fab-upload:active { transform: scale(0.94); }
+    .file-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      background: var(--surface);
+      flex-shrink: 0;
+    }
+    .file-name {
+      font-size: 14px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .file-meta {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .row-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .small-btn {
+      padding: 6px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 12px;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .small-btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    /* Storage analysis panel */
+    .analysis-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 18px;
+    }
+    .stat-card h3 { font-size: 14px; margin-bottom: 6px; }
+    .stat-card p { font-size: 13px; color: var(--muted); }
+    .bar {
+      height: 8px;
+      background: var(--bar-track);
+      border-radius: 999px;
+      margin-top: 10px;
+      overflow: hidden;
+    }
+    .bar > div { height: 100%; border-radius: 999px; }
+
+    /* Media viewer modal */
+    .viewer {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.82);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+    .viewer-box {
+      width: 100%;
+      max-width: 820px;
+      background: #14161a;
+      color: #fff;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .viewer-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      background: #1f1f1f;
+      font-size: 14px;
+    }
+    .viewer-body {
+      padding: 16px;
+      text-align: center;
+    }
+    .viewer-body video, .viewer-body img {
+      max-width: 100%;
+      max-height: 70vh;
+      border-radius: 8px;
+    }
+    .viewer-body audio { width: 100%; margin: 24px 0; }
+
+    /* Left slide-out sidebar drawer */
+    .sidebar-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      z-index: 30;
+    }
+    .sidebar {
+      position: fixed;
+      top: max(12px, env(safe-area-inset-top));
+      left: 12px;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      width: 268px;
+      max-width: calc(82vw - 12px);
+      background:
+        radial-gradient(ellipse at 15% 12%, rgba(56, 189, 248, 0.16) 0%, transparent 50%),
+        radial-gradient(ellipse at 88% 82%, rgba(168, 85, 247, 0.14) 0%, transparent 52%),
+        #f4f7fb;
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.20);
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transform: translateX(calc(-100% - 24px));
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    body.dark .sidebar, html.dark .sidebar {
+      background: #0a0a0a;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+    }
+    .sidebar.open { transform: translateX(0); }
+    .sidebar-head {
+      background: #f5f5f4;
+      color: var(--text);
+      height: 60px;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 600;
+      font-size: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    body.dark .sidebar-head, html.dark .sidebar-head {
+      background: #000000;
+      color: #fff;
+    }
+    .sidebar-nav {
+      padding: 2px 10px 12px;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .nav-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 12px 14px 5px;
+    }
+    .nav-item {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      text-align: left;
+      padding: 12px 14px;
+      border-radius: 14px;
+      font-size: 16px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      transition: background 0.15s ease;
+    }
+    .nav-item:hover { background: var(--hover); }
+    .sidebar-footer {
+      padding: 12px 10px calc(12px + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+    }
+    .sidebar-foot-btn {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 8px;
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s ease;
+    }
+    .sidebar-foot-btn:hover { background: var(--hover); }
+
+    /* Stacked-card Login Layout (Light + Pitch-Black Dark) */
+    .login-stage {
+      width: 100%;
+      max-width: 390px;
+      background: #f7f3f0;
+      border-radius: 34px;
+      padding: 28px 18px 20px;
+      box-shadow: 0 22px 60px rgba(15, 23, 42, 0.14);
+      border: 1px solid rgba(0, 0, 0, 0.06);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      overflow: visible;
+      animation: popIn 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    body.dark .login-stage, html.dark .login-stage {
+      background: #0a0a0a;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.9);
+    }
+    .login-welcome {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      color: #0f766e;
+      margin-bottom: 4px;
+      text-align: center;
+    }
+    body.dark .login-welcome, html.dark .login-welcome {
+      color: #5eead4;
+    }
+    body.dark .vj-script-name, html.dark .vj-script-name {
+      color: #5eead4 !important;
+    }
+    .login-subline {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 12px;
+      text-align: center;
+    }
+    .logo-peek {
+      position: relative;
+      z-index: 3;
+      margin-bottom: -26px;
+      display: flex;
+      justify-content: center;
+      filter: drop-shadow(0 10px 18px rgba(15, 118, 110, 0.18));
+    }
+    body.dark .logo-peek, html.dark .logo-peek {
+      filter: drop-shadow(0 10px 22px rgba(45, 212, 191, 0.25));
+    }
+    .login-inner-card {
+      width: 100%;
+      background: #ffffff;
+      border-radius: 26px;
+      padding: 40px 20px 24px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.08);
+      border: 1px solid rgba(0, 0, 0, 0.05);
+      position: relative;
+      z-index: 2;
+    }
+    body.dark .login-inner-card, html.dark .login-inner-card {
+      background: #141414;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7);
+    }
+    .pill-field {
+      display: flex;
+      align-items: center;
+      background: #f3f4f6;
+      border: 1.5px solid transparent;
+      border-radius: 999px;
+      padding: 5px 14px 5px 6px;
+      margin-bottom: 14px;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    body.dark .pill-field, html.dark .pill-field {
+      background: #000000;
+      border-color: rgba(255, 255, 255, 0.14);
+    }
+    .pill-field:focus-within {
+      border-color: #14b8a6;
+      background: #ffffff;
+    }
+    body.dark .pill-field:focus-within, html.dark .pill-field:focus-within {
+      border-color: #5eead4;
+      background: #0a0a0a;
+    }
+    .pill-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #14b8a6 0%, #0f766e 100%);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 10px rgba(15, 118, 110, 0.28);
+    }
+    .pill-field input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      padding: 9px 12px;
+      font-size: 14px;
+      color: var(--text);
+      outline: none;
+      min-width: 0;
+    }
+    .pill-eye {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 16px;
+      padding: 4px 6px;
+      border-radius: 50%;
+    }
+    .pill-eye:hover { color: var(--text); }
+    .pill-submit {
+      width: 100%;
+      margin-top: 6px;
+      padding: 13px 16px;
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #14b8a6 0%, #0f766e 100%);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(15, 118, 110, 0.32);
+      transition: transform 0.15s ease, filter 0.2s ease;
+    }
+    .pill-submit:hover { filter: brightness(1.06); transform: translateY(-1px); }
+    .pill-submit:active { transform: scale(0.98); }
+    /* 6.5-inch smartphone optimization (360-430px portrait) */
+    @media (max-width: 480px) {
+      .login-wrap {
+        padding: 18px 14px calc(18px + env(safe-area-inset-bottom));
+        min-height: 100svh;
+      }
+      .login-stage {
+        max-width: 100%;
+        border-radius: 28px;
+        padding: 24px 14px 16px;
+      }
+      .login-inner-card {
+        border-radius: 22px;
+        padding: 36px 16px 20px;
+      }
+      .logo-peek svg {
+        width: 248px;
+        height: auto;
+      }
+      .pill-field input {
+        font-size: 16px; /* prevents auto-zoom on mobile browsers */
+      }
+      .pill-submit {
+        min-height: 48px;
+        font-size: 15px;
+      }
+      .topbar {
+        height: 56px;
+        padding: 0 12px;
+      }
+      .main {
+        padding: 16px 12px calc(88px + env(safe-area-inset-bottom));
+      }
+      .tile-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .tile {
+        padding: 16px 8px 14px;
+        border-radius: 16px;
+      }
+      .tile-icon {
+        width: 58px;
+        height: 58px;
+        border-radius: 16px;
+        margin-bottom: 10px;
+      }
+      .tile-title { font-size: 13px; }
+      .tile-sub { font-size: 11px; }
+      .file-row { padding: 11px 12px; }
+      .small-btn { min-height: 36px; padding: 6px 11px; }
+      .fab-upload {
+        right: 14px;
+        bottom: calc(16px + env(safe-area-inset-bottom));
+        width: 44px;
+        height: 44px;
+      }
+    }
+    /* Merged Split Hero Banner + Rounded Bottom Sheet Login */
+    .split-login {
+      min-height: 100svh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .split-frame {
+      width: 100%;
+      max-width: 410px;
+      border-radius: 32px;
+      overflow: hidden;
+      background: var(--card);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+    }
+    .split-hero {
+      height: 230px;
+      position: relative;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding-top: 38px;
+      background:
+        radial-gradient(ellipse at 25% 25%, rgba(251, 146, 60, 0.55) 0%, transparent 55%),
+        radial-gradient(ellipse at 78% 72%, rgba(120, 74, 48, 0.65) 0%, transparent 55%),
+        linear-gradient(155deg, #4b382c 0%, #2b211b 55%, #16110e 100%);
+      color: #fff;
+    }
+    body.dark .split-hero, html.dark .split-hero {
+      background:
+        radial-gradient(ellipse at 30% 25%, rgba(180, 120, 72, 0.32) 0%, transparent 55%),
+        radial-gradient(ellipse at 75% 75%, rgba(92, 62, 46, 0.42) 0%, transparent 58%),
+        linear-gradient(160deg, #1b1714 0%, #090808 65%, #000000 100%);
+    }
+    .split-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      letter-spacing: 2.4px;
+      font-size: 15px;
+      font-weight: 700;
+      text-transform: uppercase;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+    }
+    .split-sheet {
+      margin-top: -36px;
+      position: relative;
+      z-index: 2;
+      background: #faf9f6;
+      border-radius: 30px 30px 0 0;
+      padding: 28px 24px 30px;
+    }
+    body.dark .split-sheet, html.dark .split-sheet {
+      background: #0a0a0a;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .split-title {
+      font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
+      font-size: 30px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+    .split-sub {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 22px;
+    }
+    .split-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+    .split-input-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #ffffff;
+      border: 1px solid rgba(24, 24, 27, 0.14);
+      border-radius: 999px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    body.dark .split-input-row, html.dark .split-input-row {
+      background: #000000;
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+    .split-input-row:focus-within {
+      border-color: var(--text);
+      box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.08);
+    }
+    body.dark .split-input-row:focus-within, html.dark .split-input-row:focus-within {
+      border-color: rgba(255, 255, 255, 0.55);
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.08);
+    }
+    .split-input-row svg { color: var(--muted); flex-shrink: 0; }
+    .split-input-row input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+      min-width: 0;
+    }
+    .split-eye {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 15px;
+      padding: 2px 4px;
+    }
+    .split-submit {
+      width: 100%;
+      margin-top: 6px;
+      padding: 14px 16px;
+      border: none;
+      border-radius: 999px;
+      background: #18181b;
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .split-submit:hover { opacity: 0.92; }
+    .split-submit:active { transform: scale(0.985); }
+    body.dark .split-submit, html.dark .split-submit {
+      background: #ffffff;
+      color: #000000;
+    }
+    /* Dynamic scaling for 6.4" - 6.9" smartphones (19.5:9 / 20:9, 360-440px wide) */
+    @media (max-width: 520px) {
+      .split-login {
+        min-height: 100dvh;
+        padding:
+          max(16px, env(safe-area-inset-top))
+          clamp(12px, 4vw, 20px)
+          max(16px, env(safe-area-inset-bottom));
+        justify-content: center;
+      }
+      .split-frame {
+        width: 100%;
+        max-width: 420px;
+        min-height: auto;
+        border-radius: clamp(26px, 7vw, 34px);
+        border: 1px solid var(--border);
+      }
+      .split-hero {
+        height: clamp(148px, 22dvh, 210px);
+        padding-top: clamp(32px, 5dvh, 52px);
+      }
+      .split-sheet {
+        padding: clamp(22px, 3.2dvh, 30px) clamp(18px, 5vw, 24px);
+      }
+      .split-title { font-size: clamp(26px, 6.8vw, 32px); }
+      .split-input-row input { font-size: 16px; }
+      .split-submit { min-height: 50px; }
+      .tile-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: clamp(10px, 3vw, 14px);
+      }
+      .tile {
+        padding: clamp(14px, 4vw, 20px) clamp(8px, 2.5vw, 12px);
+        border-radius: clamp(20px, 5.5vw, 26px);
+      }
+      .tile-icon {
+        width: clamp(54px, 15vw, 66px);
+        height: clamp(54px, 15vw, 66px);
+        border-radius: clamp(16px, 4.5vw, 22px);
+      }
+      .main {
+        padding:
+          clamp(14px, 2dvh, 20px)
+          clamp(12px, 3.5vw, 18px)
+          calc(88px + env(safe-area-inset-bottom));
+      }
+    }
+    /* Final Login Screen: Techie Cyan + Pure Black / Ice-White Theme */
+    .vj-login-wrap {
+      min-height: 100vh;
+      padding: 24px 16px;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding:
+        max(24px, env(safe-area-inset-top))
+        clamp(16px, 5vw, 24px)
+        max(24px, env(safe-area-inset-bottom));
+      background:
+        radial-gradient(ellipse at 20% 20%, rgba(6, 182, 212, 0.14) 0%, transparent 55%),
+        radial-gradient(ellipse at 85% 80%, rgba(37, 99, 235, 0.12) 0%, transparent 55%),
+        #f4f7fb;
+    }
+    body.dark .vj-login-wrap, html.dark .vj-login-wrap {
+      background: #000000;
+    }
+    .vj-login-shell {
+      width: 100%;
+      max-width: 400px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      animation: popIn 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    /* Multi-layer element-by-element logo animation */
+    @keyframes arcTopIn {
+      0%   { opacity: 0; transform: rotate(-42deg) scale(0.86) translate(16px, -12px); }
+      70%  { opacity: 1; transform: rotate(4deg) scale(1.02) translate(0, 0); }
+      100% { opacity: 1; transform: rotate(0deg) scale(1) translate(0, 0); }
+    }
+    @keyframes arcBotIn {
+      0%   { opacity: 0; transform: rotate(42deg) scale(0.86) translate(-16px, 12px); }
+      70%  { opacity: 1; transform: rotate(-4deg) scale(1.02) translate(0, 0); }
+      100% { opacity: 1; transform: rotate(0deg) scale(1) translate(0, 0); }
+    }
+    @keyframes arcDriftTop {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      50%      { transform: rotate(5deg) scale(1.025); }
+    }
+    @keyframes arcDriftBot {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      50%      { transform: rotate(-5deg) scale(1.025); }
+    }
+    @keyframes textWriteIn {
+      0%   { opacity: 0; clip-path: inset(0 100% 0 0); transform: translateY(4px); }
+      12%  { opacity: 1; }
+      100% { opacity: 1; clip-path: inset(0 0% 0 0); transform: translateY(0); }
+    }
+    @keyframes goldSweepIn {
+      0%   { opacity: 0; clip-path: inset(0 100% 0 0); }
+      15%  { opacity: 1; }
+      100% { opacity: 1; clip-path: inset(0 0% 0 0); }
+    }
+    @keyframes goldGlowLight {
+      0%, 100% { filter: hue-rotate(158deg) saturate(1.15) brightness(1); }
+      50%      { filter: hue-rotate(168deg) saturate(1.45) brightness(1.18) drop-shadow(0 0 6px rgba(6, 182, 212, 0.55)); }
+    }
+    @keyframes goldGlowDark {
+      0%, 100% { filter: invert(1) hue-rotate(340deg) brightness(1.15) contrast(1.08); }
+      50%      { filter: invert(1) hue-rotate(340deg) brightness(1.42) contrast(1.15) drop-shadow(0 0 8px rgba(255, 255, 255, 0.45)); }
+    }
+    .vj-logo-holder {
+      position: relative;
+      width: clamp(190px, 54vw, 232px);
+      aspect-ratio: 674 / 406;
+      margin: 2px auto 14px;
+      background: transparent;
+      cursor: pointer;
+    }
+    .vj-logo-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: contain;
+      background: transparent;
+      pointer-events: none;
+      transform-origin: 50% 52%;
+      filter: hue-rotate(158deg) saturate(1.15);
+    }
+    body.dark .vj-logo-layer, html.dark .vj-logo-layer {
+      filter: invert(1) hue-rotate(340deg) brightness(1.15) contrast(1.08);
+    }
+    .vj-layer-top-arc {
+      animation:
+        arcTopIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.05s both,
+        arcDriftTop 5.4s ease-in-out 1.2s infinite;
+    }
+    .vj-layer-bot-arc {
+      animation:
+        arcBotIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both,
+        arcDriftBot 5.4s ease-in-out 1.2s infinite;
+    }
+    .vj-layer-text {
+      animation: textWriteIn 0.95s cubic-bezier(0.32, 0.72, 0, 1) 0.48s both;
+    }
+    .vj-layer-gold {
+      animation:
+        goldSweepIn 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.95s both,
+        goldGlowLight 3.2s ease-in-out 1.75s infinite;
+    }
+    body.dark .vj-layer-gold, html.dark .vj-layer-gold {
+      animation:
+        goldSweepIn 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.95s both,
+        goldGlowDark 3.2s ease-in-out 1.75s infinite;
+    }
+    .vj-forgot-row {
+      display: flex;
+      justify-content: flex-end;
+      margin: -6px 6px 8px;
+    }
+    .vj-forgot-btn {
+      background: transparent;
+      border: none;
+      padding: 4px 2px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #0284c7;
+      cursor: pointer;
+    }
+    .vj-forgot-btn:hover { text-decoration: underline; }
+    body.dark .vj-forgot-btn, html.dark .vj-forgot-btn {
+      color: #d4d4d8;
+    }
+    .vj-forgot-note {
+      font-size: 12px;
+      line-height: 1.4;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 12px;
+      margin: 0 0 10px;
+      text-align: center;
+    }
+    .vj-card {
+      padding: 32px 20px 24px;
+      border-radius: 30px;
+      width: 100%;
+      background: #ffffff;
+      border-radius: clamp(28px, 7vw, 34px);
+      padding: clamp(32px, 5dvh, 42px) clamp(20px, 5.5vw, 28px) clamp(24px, 4dvh, 30px);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      box-shadow: 0 22px 54px rgba(15, 23, 42, 0.08);
+      position: relative;
+      z-index: 2;
+    }
+    body.dark .vj-card, html.dark .vj-card {
+      background: #0a0a0a;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.9);
+    }
+    .vj-heading {
+      text-align: center;
+      font-size: clamp(24px, 6.2vw, 28px);
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      color: #0f172a;
+      margin-bottom: 4px;
+    }
+    body.dark .vj-heading, html.dark .vj-heading { color: #ffffff; }
+    .vj-sub {
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .vj-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #f1f5f9;
+      border: 1.5px solid rgba(15, 23, 42, 0.08);
+      border-radius: 999px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+      transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+    }
+    body.dark .vj-pill, html.dark .vj-pill {
+      background: #000000;
+      border-color: rgba(255, 255, 255, 0.15);
+    }
+    .vj-pill:focus-within {
+      background: #ffffff;
+      border-color: #06b6d4;
+      box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.14);
+    }
+    body.dark .vj-pill:focus-within, html.dark .vj-pill:focus-within {
+      background: #050505;
+      border-color: rgba(255, 255, 255, 0.55);
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.08);
+    }
+    .vj-pill svg { color: #64748b; flex-shrink: 0; }
+    body.dark .vj-pill svg, html.dark .vj-pill svg { color: #94a3b8; }
+    .vj-pill input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 16px;
+      outline: none;
+      min-width: 0;
+    }
+    .vj-eye {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 15px;
+      padding: 2px 4px;
+    }
+    .vj-submit {
+      width: 100%;
+      min-height: 50px;
+      margin-top: 8px;
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #06b6d4 0%, #2563eb 100%);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      box-shadow: 0 10px 22px rgba(6, 182, 212, 0.28);
+      transition: transform 0.15s ease, filter 0.18s ease;
+    }
+    .vj-submit:hover { filter: brightness(1.06); transform: translateY(-1px); }
+    .vj-submit:active { transform: scale(0.985); }
+    body.dark .vj-submit, html.dark .vj-submit {
+      background: #f2f2f2;
+      color: #000000;
+      box-shadow: 0 8px 22px rgba(255, 255, 255, 0.08);
+    }
+    body.dark .vj-submit:hover, html.dark .vj-submit:hover { filter: brightness(0.97); }
+    /* Profile avatar button & dropdown menu */
+    .profile-wrap { position: relative; }
+    .profile-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 0;
+      transition: transform 0.15s ease, border-color 0.2s ease;
+    }
+    .profile-btn:hover { transform: scale(1.06); border-color: var(--accent); }
+    .profile-btn img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .profile-menu {
+      position: absolute;
+      top: 46px;
+      right: 0;
+      width: 230px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 12px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.16);
+      z-index: 45;
+      animation: popIn 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    body.dark .profile-menu, html.dark .profile-menu {
+      background: #0d0d0d;
+      border-color: rgba(255, 255, 255, 0.14);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+    }
+    .pm-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 4px 10px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+    .sidebar-profile {
+      margin: 12px 12px 4px;
+      padding: 12px;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.64);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      box-shadow: 0 5px 14px rgba(40, 70, 110, 0.10);
+    }
+    body.dark .sidebar-profile, html.dark .sidebar-profile {
+      background: #181818;
+      border-color: rgba(255, 255, 255, 0.10);
+      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.36);
+    }
+    .sidebar-profile .pm-name {
+      font-size: 16px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sidebar-profile .pm-meta {
+      font-size: 13px;
+    }
+    .sidebar-profile .pm-item {
+      font-size: 15px;
+      padding: 10px 12px;
+    }
+    .pm-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      color: var(--text);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .pm-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .pm-name { font-size: 14px; font-weight: 600; color: var(--text); }
+    .pm-meta { font-size: 11px; color: var(--muted); }
+    .pm-item {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      text-align: left;
+      padding: 9px 10px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .pm-item:hover { background: var(--hover); }
+    .pm-item.danger { color: #ef4444; }
+    /* Real sliding toggle switch for Dark Mode */
+    .theme-switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      margin: 2px 10px 0;
+      border-radius: 14px;
+      background: transparent;
+      border: none;
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--text);
+    }
+    .theme-switch {
+      width: 42px;
+      height: 24px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      border: none;
+      padding: 2px;
+      cursor: pointer;
+      position: relative;
+      transition: background 0.2s ease;
+    }
+    body.dark .theme-switch, html.dark .theme-switch { background: #ffffff; }
+    .theme-switch::after {
+      content: "";
+      display: block;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    body.dark .theme-switch::after, html.dark .theme-switch::after {
+      transform: translateX(18px);
+      background: #000000;
+    }
+    @supports not (aspect-ratio: 1 / 1) {
+      .sidebar-backdrop, .viewer { top: 0; left: 0; bottom: 0; right: 0; }
+      .topbar { margin: 12px 12px 0; top: 12px; }
+      .vj-login-wrap { padding: 24px 16px; }
+      .vj-pill input { margin-left: 10px; }
+      .vj-logo-holder { width: 200px; height: 120px; }
+      .vj-logo-layer { top: 0; left: 0; }
+      .sidebar { top: 12px; bottom: 12px; }
+      .nav-item svg { margin-right: 10px; }
+      .main { padding: 16px 12px 88px; }
+      .tile { opacity: 1; animation: none; }
+      .tile-icon { width: 56px; height: 56px; border-radius: 17px; }
+    }
+    #connectionState, .connection-link { background: transparent; border: 0; color: var(--muted); font-size: 13px; padding: 8px; }
+    #serverWarning, #transfer { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+    #serverWarning:not(:empty), #transfer:not(:empty) { padding: 8px 0; }
+    .file-row .row-actions { flex-wrap: wrap; justify-content: flex-end; }
+    .file-name { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+
+  <!-- 1. LOGIN SCREEN (Blended Vijendra Brushed-Circle Logo + Squircle Card) -->
+  <div class="vj-login-wrap" id="loginView">
+    <div class="vj-login-shell">
+      <div class="vj-card">
+        <h2 class="vj-heading">Welcome Back</h2>
+        <p class="vj-sub">Private Vault · <span id="loginState">Connecting…</span> <a class="connection-link hidden" href="/connection">Server settings</a></p>
+
+        <div class="vj-logo-holder" onclick="replayLogoAnim()" title="Tap to replay animation" aria-label="Vijendra">
+          <img class="vj-logo-layer vj-layer-top-arc" src="logo-layer-top-arc.png" alt="" />
+          <img class="vj-logo-layer vj-layer-bot-arc" src="logo-layer-bottom-arc.png" alt="" />
+          <img class="vj-logo-layer vj-layer-text" src="logo-layer-text.png" alt="Vijendra" />
+          <img class="vj-logo-layer vj-layer-gold" src="logo-layer-gold.png" alt="" />
+        </div>
+
+        <div class="vj-pill">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <input id="loginName" type="text" placeholder="Username" autocomplete="username" />
+        </div>
+
+        <div class="vj-pill">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <input id="loginPin" type="password" placeholder="Password" autocomplete="current-password" />
+          <button type="button" class="vj-eye" id="pinEyeBtn" onclick="togglePinVisibility()" title="Show/hide passcode">👁</button>
+        </div>
+
+        <div class="vj-forgot-row">
+          <button type="button" class="vj-forgot-btn" onclick="document.getElementById('forgotNote').classList.toggle('hidden')">Forgot password</button>
+        </div>
+        <div id="forgotNote" class="vj-forgot-note hidden">
+          Open the <strong>PocketNAS</strong> app on your host phone to reset the password.
+        </div>
+
+        <div class="login-error" id="loginError" style="text-align:center;"></div>
+        <button class="vj-submit" onclick="submitLogin()">Login</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. FILE MANAGER DASHBOARD -->
+  <div class="hidden" id="appView">
+    <!-- Left Slide-Out Sidebar -->
+    <div class="sidebar-backdrop hidden" id="sidebarBackdrop" onclick="closeSidebar()"></div>
+    <aside class="sidebar" id="sidebar">
+      <!-- Profile row: tap avatar to open Photo / Name menu -->
+      <div class="sidebar-profile">
+        <input type="file" id="profilePhotoInput" accept="image/*" class="hidden" onchange="onProfilePhotoSelected()" />
+        <div style="display:flex;align-items:center;gap:10px;">
+          <button onclick="document.getElementById('sbProfilePopover').classList.toggle('hidden')" title="Profile options" style="background:transparent;border:none;padding:0;cursor:pointer;flex-shrink:0;">
+            <div class="pm-avatar" id="pmAvatar">V</div>
+          </button>
+          <div style="min-width:0;flex:1;">
+            <div class="pm-name" id="pmName">Vijendra</div>
+            <div class="pm-meta">Storage</div>
+          </div>
+        </div>
+        <div id="sbProfilePopover" class="hidden" style="margin-top:10px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:6px;display:flex;flex-direction:column;gap:4px;">
+          <button class="pm-item" onclick="document.getElementById('sbProfilePopover').classList.add('hidden'); document.getElementById('profilePhotoInput').click();"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>Change shared photo</span></button>
+          <button class="pm-item" onclick="document.getElementById('sbProfilePopover').classList.add('hidden'); editProfileName();"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>Edit Name</span></button>
+        </div>
+      </div>
+
+      <!-- Static Dark Mode toggle switch above Home -->
+      <div class="theme-switch-row">
+        <span style="display:inline-flex;align-items:center;gap:8px;">
+          <span id="sidebarThemeIcon" style="display:inline-flex;align-items:center;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span>
+          <span>Dark Mode</span>
+        </span>
+        <button class="theme-switch" onclick="toggleTheme()" aria-label="Toggle dark mode"></button>
+      </div>
+      <div class="sidebar-nav">
+        <button class="nav-item" onclick="navTo('home')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Home</span></button>
+        <button class="nav-item" onclick="closeSidebar(); document.getElementById('uploadInput').click();"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span>Upload to Server</span></button>
+        <div class="nav-label">Library</div>
+        <button class="nav-item" onclick="navTo('images')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></svg><span>Images</span></button>
+        <button class="nav-item" onclick="navTo('videos')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><polygon points="10 9 15 12 10 15 10 9"/></svg><span>Videos</span></button>
+        <button class="nav-item" onclick="navTo('audio')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>Audio</span></button>
+        <button class="nav-item" onclick="navTo('docs')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg><span>Documents</span></button>
+        <div class="nav-label">Files</div>
+        <button class="nav-item" onclick="navTo('downloads')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>Downloads</span></button>
+        <button class="nav-item" onclick="navTo('newfiles')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg><span>Recent</span></button>
+        <button class="nav-item" onclick="navTo('storage')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><line x1="3" y1="14" x2="21" y2="14"/><circle cx="7.5" cy="17" r="1"/></svg><span>Storage</span></button>
+        <div class="nav-label">System</div>
+        <a href="/connection" class="nav-item connection-link hidden">Server settings &amp; alerts</a>
+        <button class="nav-item" onclick="navTo('analysis')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg><span>Analysis</span></button>
+        <button class="nav-item" onclick="navTo('apps')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/></svg><span>Apps</span></button>
+        <button class="nav-item" onclick="navTo('messages')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Messages</span></button>
+        <button class="nav-item" onclick="navTo('remote')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/></svg><span>Remote</span></button>
+        <div style="height:1px;background:var(--border);margin:10px 12px;"></div>
+        <button class="nav-item" style="color:#ef4444;" onclick="closeSidebar(); logout();"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg><span>Log out</span></button>
+      </div>
+    </aside>
+
+    <div class="topbar">
+      <div class="topbar-left">
+        <button class="icon-btn" id="backBtn" onclick="onTopLeftClick()" title="Menu" aria-label="Menu" style="width:48px;height:44px;border:none;background:transparent;justify-content:center;padding:0;">
+          <svg width="28" height="24" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+            <line x1="2" y1="6" x2="18" y2="6"/>
+            <line x1="2" y1="12" x2="26" y2="12"/>
+            <line x1="2" y1="18" x2="22" y2="18"/>
+          </svg>
+        </button>
+        <h1 id="topbarTitle" style="display:none;">Vijendra</h1>
+      </div>
+      <button id="connectionState" onclick="checkServer()" aria-live="polite">Online</button>
+      <button onclick="document.getElementById('uploadInput').click()" title="Upload file" style="height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;cursor:pointer;transition:transform 0.15s ease, background 0.2s ease;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        <span>Upload</span>
+      </button>
+    </div>
+
+    <div class="main">
+      <div id="serverWarning"></div><div id="transfer" role="status"></div>
+      <!-- HOME TILE GRID -->
+      <div class="tile-grid" id="homeGrid"></div>
+
+      <!-- SECTION / FOLDER VIEW -->
+      <div class="hidden" id="sectionView">
+        <div class="browser-head">
+          <div class="crumbs" id="breadcrumbs"></div>
+        </div>
+        <div id="sectionBody"></div>
+      </div>
+    </div>
+
+    <!-- Floating Upload Button (shown only inside file/folder views) -->
+    <input type="file" id="uploadInput" class="hidden" onchange="uploadFile()" />
+    <button class="fab-upload hidden" id="uploadFab" onclick="document.getElementById('uploadInput').click()" title="Upload file">+</button>
+  </div>
+
+  <!-- MEDIA VIEWER MODAL -->
+  <div class="viewer hidden" id="viewerModal">
+    <div class="viewer-box">
+      <div class="viewer-head">
+        <span id="viewerTitle">Preview</span>
+        <button class="icon-btn" onclick="closeViewer()">✕</button>
+      </div>
+      <div class="viewer-body" id="viewerBody"></div>
+    </div>
+  </div>
+
+  <script>
+    const SAMPLE = {
+      storage: { totalBytes: 256e9, freeBytes: 169e9 },
+      downloads: [
+        { name: "Ubuntu_Guide.pdf", size: 18500000, mime: "application/pdf", date: "Dec 18" },
+        { name: "Wallpaper_4K.jpg", size: 4800000, mime: "image/jpeg", date: "Dec 15" }
+      ],
+      images: [
+        { name: "Goa_Beach_01.jpg", size: 4200000, mime: "image/jpeg", date: "Dec 19" },
+        { name: "Family_Dinner.jpg", size: 3600000, mime: "image/jpeg", date: "Dec 12" },
+        { name: "Diwali_Lights.png", size: 5100000, mime: "image/png", date: "Nov 02" }
+      ],
+      audio: [
+        { name: "Morning_Flute.mp3", size: 7400000, mime: "audio/mpeg", date: "Dec 10" },
+        { name: "Roadtrip_Mix.mp3", size: 12800000, mime: "audio/mpeg", date: "Nov 28" }
+      ],
+      videos: [
+        { name: "Family_Trip_Goa_2025.mp4", size: 1420000000, mime: "video/mp4", date: "Dec 19" },
+        { name: "Inception_1080p.mp4", size: 2480000000, mime: "video/mp4", date: "Dec 01" },
+        { name: "Birthday_Highlights.mp4", size: 685000000, mime: "video/mp4", date: "Nov 14" }
+      ],
+      documents: [
+        { name: "House_Documents_2026.pdf", size: 14500000, mime: "application/pdf", date: "Dec 17" },
+        { name: "Warranty_Bills.pdf", size: 2200000, mime: "application/pdf", date: "Nov 30" }
+      ],
+      apps: [
+        { name: "VLC for Android", pkg: "org.videolan.vlc", size: 42500000, version: "3.5.4" },
+        { name: "Tailscale", pkg: "com.tailscale.ipn", size: 31200000, version: "1.78.1" },
+        { name: "Vijendra", pkg: "com.vijendra.cloud", size: 4200000, version: "0.2.0" }
+      ],
+      folders: {
+        "/": [
+          { name: "DCIM", isDir: true },
+          { name: "Download", isDir: true },
+          { name: "Documents", isDir: true },
+          { name: "Movies", isDir: true },
+          { name: "Music", isDir: true },
+          { name: "Pictures", isDir: true },
+          { name: "PocketNAS", isDir: true }
+        ],
+        "/PocketNAS": [
+          { name: "Movies", isDir: true },
+          { name: "Backups", isDir: true }
+        ],
+        "/PocketNAS/Movies": [
+          { name: "Family_Trip_Goa_2025.mp4", size: 1420000000, mime: "video/mp4" },
+          { name: "Inception_1080p.mp4", size: 2480000000, mime: "video/mp4" }
+        ],
+        "/PocketNAS/Backups": [
+          { name: "Mom_Phone_Photos_Dec.zip", size: 3200000000, mime: "application/zip" },
+          { name: "Contacts_Backup.vcf", size: 245000, mime: "application/octet-stream" }
+        ]
+      }
+    };
+
+    let state = {
+      previewMode: location.protocol === "file:", storage: null,
+      user: "Family",
+      currentSection: "home",
+      currentPath: "/"
+    };
+
+    const byId = id => document.getElementById(id);
+    const nativeClient = navigator.userAgent.includes("VijendraClient/");
+    let pageNumber = 0;
+    let session = false;
+    let lastOk = 0;
+    let healthTimer;
+    const summaries = {};
+    const escapeText = value => String(value).replace(/[&<>"']/g, c =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+    function showConnection(text) {
+      byId("connectionState").textContent = text;
+      byId("loginState").textContent = text;
+    }
+
+    function disconnected() {
+      const last = lastOk ? " · Last seen " + new Date(lastOk).toLocaleTimeString() : "";
+      showConnection("Unreachable" + last);
+    }
+
+    async function request(path, options = {}, timeout = 15000, meta = {}) {
+      const controller = new AbortController();
+      const timer = timeout && setTimeout(() => controller.abort(), timeout);
+      try {
+        const response = await fetch("/api/" + path, Object.assign({
+          signal: controller.signal, cache: "no-store", redirect: "error"
+        }, options));
+        if (response.status === 401) {
+          if (meta.silentAuth) {
+            lastOk = Date.now();
+            showConnection("Online");
+            const e = Error("auth_required");
+            e.authRequired = true;
+            throw e;
+          }
+          if (path === "login") throw Error("Check your username and password.");
+          if (session) signOut("Session ended. Sign in again.");
+          throw Error("Sign in again.");
+        }
+        if (response.status === 429) throw Error("Too many failed attempts. Please wait 1 minute and try again.");
+        if (response.status === 403) {
+          let code = "";
+          try { code = (await response.json()).error || ""; } catch (_) {}
+          if (code === "storage_permission_required") throw Error("Grant All Files Access on the server phone first.");
+          throw Error("Access denied (403).");
+        }
+        if (response.status === 409) throw Error("That filename already exists. Rename the file and try again.");
+        if (response.status === 507) throw Error("The server has insufficient free space.");
+        if (!response.ok) throw Error("Request failed (" + response.status + ").");
+        const data = await response.json();
+        lastOk = Date.now();
+        showConnection("Online");
+        return data;
+      } catch (error) {
+        if (error.name === "AbortError" || error instanceof TypeError || error instanceof SyntaxError) {
+          disconnected();
+          throw Error("Cannot reach PocketNAS. Check Wi-Fi/internet, the address and the server phone.");
+        }
+        throw error;
+      } finally { clearTimeout(timer); }
+    }
+
+    function updateSpace(data) {
+      state.storage = data;
+      const summary = fmtSize(data.totalBytes - data.freeBytes) + " / " + fmtSize(data.totalBytes);
+      document.querySelector(".pm-meta").textContent = summary;
+      const warnings = [];
+      if (!data.storageAccess) warnings.push("Grant file access on the server phone.");
+      if (!data.autoStart) warnings.push("Auto-start is off.");
+      if (!data.batteryExempt) warnings.push("Battery optimization is on.");
+      byId("serverWarning").textContent = warnings.join(" ");
+    }
+
+    async function initSession() {
+      if (state.previewMode) return;
+      try {
+        const data = await request("status", {}, 6000, { silentAuth: true });
+        updateSpace(data);
+        await syncProfile();
+        session = true;
+        document.getElementById("loginView").classList.add("hidden");
+        document.getElementById("appView").classList.remove("hidden");
+        goHome();
+        clearTimeout(healthTimer);
+        healthTimer = setTimeout(checkServer, 45000);
+      } catch (error) {
+        if (error && error.authRequired) {
+          showConnection("Online");
+        } else {
+          await checkServer();
+        }
+      }
+    }
+
+    async function checkServer() {
+      clearTimeout(healthTimer);
+      if (state.previewMode || document.hidden) return;
+      try {
+        if (session) {
+          const data = await request("status", {}, 6000);
+          if (!session) return;
+          updateSpace(data);
+          if (data.profileVersion !== profileVersion) await syncProfile();
+        }
+        else await request("health", {}, 6000);
+      } catch (_) { /* request updates the on-screen status */ }
+      clearTimeout(healthTimer);
+      if (!document.hidden && session) healthTimer = setTimeout(checkServer, 45000);
+    }
+
+    function liveRows(items) {
+      const body = byId("sectionBody");
+      body.innerHTML = '<div class="file-list"></div>';
+      const list = body.firstChild;
+      if (!items.length) { body.textContent = "No files found."; return; }
+      for (const file of items) {
+        const row = document.createElement("div");
+        row.className = "file-row";
+        const media = /^(video|image|audio)\//.test(file.mime);
+        const meta = file.isDir ? "Folder" : fmtSize(file.size) + " · " + new Date(file.modified).toLocaleDateString();
+        row.innerHTML = '<div class="file-info"><div class="file-badge">' +
+          (file.isDir ? "📁" : media ? "▶" : "📄") +
+          '</div><div style="min-width:0"><div class="file-name"></div><div class="file-meta"></div></div></div><div class="row-actions"></div>';
+        row.querySelector(".file-name").textContent = file.name;
+        row.querySelector(".file-meta").textContent = meta;
+        const actions = row.lastChild;
+        if (file.isDir || media) {
+          const button = document.createElement("button");
+          button.className = "small-btn primary";
+          button.textContent = "Open";
+          button.onclick = row.firstChild.onclick = () => file.isDir ? openFolder(file.path) :
+            previewFile(file.name, file.mime, file.url);
+          actions.appendChild(button);
+        }
+        if (!file.isDir) {
+          const download = document.createElement("a");
+          download.className = "small-btn";
+          download.href = file.url;
+          download.download = file.name;
+          download.textContent = "Download";
+          actions.appendChild(download);
+        }
+        list.appendChild(row);
+      }
+    }
+
+    async function loadSection(id, folder) {
+      const ticket = ++pageNumber;
+      const body = byId("sectionBody");
+      body.textContent = "Loading…";
+      try {
+        if (id === "storage") {
+          const data = await request("browse?path=" + encodeURIComponent(folder));
+          if (ticket === pageNumber) liveRows(data.entries);
+        } else if (id === "apps") {
+          const data = await request("apps");
+          if (ticket !== pageNumber) return;
+          summaries.apps = data.apps.length + " apps";
+          body.innerHTML = '<div class="file-list">' + data.apps.map(a =>
+            '<div class="file-row"><div><div class="file-name">' + escapeText(a.name) +
+            '</div><div class="file-meta">' + escapeText(a.pkg) + ' · v' + escapeText(a.version) +
+            ' · ' + fmtSize(a.size) + '</div></div></div>').join("") + '</div>';
+        } else if (id === "analysis") {
+          const data = await request("status");
+          if (ticket !== pageNumber) return;
+          updateSpace(data);
+          const pct = Math.round(100 * (1 - data.freeBytes / (data.totalBytes || 1)));
+          body.innerHTML = '<div class="analysis-grid"><div class="stat-card"><h3>Storage</h3><p>' +
+            fmtSize(data.freeBytes) + ' free of ' + fmtSize(data.totalBytes) + ' · ' + pct +
+            '% used</p><div class="bar"><div style="background:#2563eb;width:' + pct + '%"></div></div></div></div>';
+          for (const category of ["videos", "images", "docs", "audio"]) {
+            if (ticket !== pageNumber) return;
+            const result = await request("category?type=" + category, {}, 60000);
+            if (ticket !== pageNumber) return;
+            body.firstChild.insertAdjacentHTML("beforeend", '<div class="stat-card"><h3>' +
+              category.toUpperCase() + '</h3><p>' + fmtSize(sumBytes(result.items)) + ' · ' +
+              result.items.length + ' listed files (up to 200)</p></div>');
+          }
+        } else {
+          const data = await request("category?type=" + (id === "newfiles" ? "recent" : id), {}, 60000);
+          if (ticket !== pageNumber) return;
+          summaries[id] = fmtSize(sumBytes(data.items)) + " (" + data.items.length + ")";
+          liveRows(data.items);
+        }
+      } catch (error) {
+        if (ticket !== pageNumber) return;
+        body.textContent = error.message + " ";
+        const retry = document.createElement("button");
+        retry.className = "small-btn";
+        retry.textContent = "Retry";
+        retry.onclick = () => loadSection(id, folder);
+        body.appendChild(retry);
+      }
+    }
+
+    async function uploadLive(file) {
+      if (state.uploading) return alert("An upload is already in progress.");
+      state.uploading = true;
+      const folder = state.currentSection === "storage" ? state.currentPath :
+        state.currentSection === "downloads" ? "/Download" : "/PocketNAS/Backups";
+      byId("transfer").textContent = "Uploading " + file.name + "…";
+      try {
+        await request("upload", { method: "POST", body: file, headers: {
+          "X-File-Name": encodeURIComponent(file.name), "X-Target-Folder-Encoded": encodeURIComponent(folder)
+        }}, 0);
+        byId("transfer").textContent = "Saved " + file.name + " in " + folder;
+        if (state.currentSection === "storage") openFolder(state.currentPath);
+        else if (state.currentSection !== "home") openSection(state.currentSection);
+        await checkServer();
+        if (state.currentSection === "home") renderHome();
+      } catch (error) { byId("transfer").textContent = error.message; }
+      finally { state.uploading = false; }
+    }
+
+    function handleBack() {
+      if (!byId("viewerModal").classList.contains("hidden")) closeViewer();
+      else if (byId("sidebar").classList.contains("open")) closeSidebar();
+      else if (state.currentSection === "storage" && state.currentPath !== "/")
+        openFolder(state.currentPath.slice(0, state.currentPath.lastIndexOf("/")) || "/");
+      else if (state.currentSection !== "home") goHome();
+      else return false;
+      return true;
+    }
+
+    function fmtSize(b) {
+      if (!b) return "0 B";
+      if (b >= 1e9) return (b / 1e9).toFixed(1) + " GB";
+      if (b >= 1e6) return (b / 1e6).toFixed(1) + " MB";
+      if (b >= 1e3) return Math.round(b / 1e3) + " KB";
+      return b + " B";
+    }
+
+    function sumBytes(list) {
+      return (list || []).reduce((acc, f) => acc + (f.size || 0), 0);
+    }
+
+    function iconSvg(kind) {
+      const icons = {
+        storage: `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><line x1="3" y1="14" x2="21" y2="14"/><circle cx="7.5" cy="17" r="1" fill="#4ade80" stroke="none"/></svg>`,
+        downloads: `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>`,
+        analysis: `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>`,
+        images: `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="10" r="1.5" fill="#fff" stroke="none"/><path d="M21 16l-5-5L5 19"/></svg>`,
+        audio: `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`,
+        videos: `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>`,
+        docs: `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>`,
+        apps: `<svg width="32" height="32" viewBox="0 0 24 24" fill="#fff"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/></svg>`,
+        newfiles: `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`,
+        messages: `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`,
+        remote: `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/></svg>`
+      };
+      return icons[kind] || "";
+    }
+
+    function renderHome() {
+      const storage = state.previewMode ? SAMPLE.storage : state.storage;
+      const used = storage.totalBytes - storage.freeBytes;
+      const pct = Math.round((used / storage.totalBytes) * 100);
+      const tiles = [
+        { id: "storage", title: "Main storage", sub: `${fmtSize(used)} / ${fmtSize(storage.totalBytes)}` },
+        { id: "images", title: "Images", sub: `${fmtSize(sumBytes(SAMPLE.images))} (${SAMPLE.images.length})` },
+        { id: "videos", title: "Videos", sub: `${fmtSize(sumBytes(SAMPLE.videos))} (${SAMPLE.videos.length})` },
+        { id: "audio", title: "Audio", sub: `${fmtSize(sumBytes(SAMPLE.audio))} (${SAMPLE.audio.length})` },
+        { id: "docs", title: "Documents", sub: `${fmtSize(sumBytes(SAMPLE.documents))} (${SAMPLE.documents.length})` },
+        { id: "downloads", title: "Downloads", sub: `${fmtSize(sumBytes(SAMPLE.downloads))} (${SAMPLE.downloads.length})` },
+        { id: "newfiles", title: "New files", sub: "Recent" },
+        { id: "analysis", title: "Storage Analysis", sub: `${pct}% used` },
+        { id: "apps", title: "Apps", sub: `${fmtSize(sumBytes(SAMPLE.apps))} (${SAMPLE.apps.length})` },
+        { id: "messages", title: "Messages", sub: "Notifications" },
+        { id: "remote", title: "Remote", sub: "Home / Internet" }
+      ];
+
+      if (!state.previewMode) for (const tile of tiles) {
+        if (!["storage", "analysis", "remote"].includes(tile.id))
+          tile.sub = summaries[tile.id] || (tile.id === "newfiles" ? "Recent" : "Browse");
+      }
+      document.getElementById("homeGrid").innerHTML = tiles.map((t, i) => `
+        <button class="tile" style="animation-delay:${i * 40}ms" onclick="openSection('${t.id}')">
+          <div class="tile-icon g-${t.id}">${iconSvg(t.id)}</div>
+          <div class="tile-title">${t.title}</div>
+          <div class="tile-sub">${t.sub}</div>
+        </button>
+      `).join("");
+    }
+
+    function goHome() {
+      ++pageNumber;
+      renderHome();
+      state.currentSection = "home";
+      document.getElementById("topbarTitle").textContent = "Vijendra";
+      document.getElementById("backBtn").innerHTML = `<svg width="28" height="24" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="2" y1="6" x2="18" y2="6"/><line x1="2" y1="12" x2="26" y2="12"/><line x1="2" y1="18" x2="22" y2="18"/></svg>`;
+      document.getElementById("homeGrid").classList.remove("hidden");
+      document.getElementById("sectionView").classList.add("hidden");
+      document.getElementById("uploadFab").classList.remove("hidden");
+    }
+
+    function openSection(id) {
+      ++pageNumber;
+      state.currentSection = id;
+      document.getElementById("homeGrid").classList.add("hidden");
+      document.getElementById("sectionView").classList.remove("hidden");
+      document.getElementById("backBtn").innerHTML = `<span style="font-size:15px;font-weight:600;padding:0 4px;">Back</span>`;
+      const allowUpload = ["home", "storage", "downloads", "images", "audio", "videos", "docs"].includes(id);
+      document.getElementById("uploadFab").classList.toggle("hidden", !allowUpload);
+
+      const titles = {
+        storage: "Main storage", downloads: "Downloads", analysis: "Storage Analysis",
+        images: "Images", audio: "Audio", videos: "Videos", docs: "Documents",
+        apps: "Installed Apps", newfiles: "New files", cloud: "Cloud Backup",
+        messages: "Messages", remote: "Remote Access", network: "Access from network"
+      };
+      document.getElementById("topbarTitle").textContent = titles[id] || "Vijendra";
+
+      if (id === "storage") {
+        openFolder("/");
+        return;
+      }
+      renderCrumbs([titles[id] || id]);
+
+      if (id === "messages") {
+        loadMessages();
+        return;
+      }
+
+      const body = document.getElementById("sectionBody");
+      if (!state.previewMode && id !== "remote") return loadSection(id);
+      if (id === "analysis") {
+        const used = SAMPLE.storage.totalBytes - SAMPLE.storage.freeBytes;
+        const pct = Math.round((used / SAMPLE.storage.totalBytes) * 100);
+        body.innerHTML = `
+          <div class="analysis-grid">
+            <div class="stat-card"><h3>Total Storage</h3><p>${fmtSize(used)} used of ${fmtSize(SAMPLE.storage.totalBytes)} (${pct}%)</p><div class="bar"><div style="width:${pct}%;background:#2563eb;"></div></div></div>
+            <div class="stat-card"><h3>Videos</h3><p>${fmtSize(sumBytes(SAMPLE.videos))} · ${SAMPLE.videos.length} files</p><div class="bar"><div style="width:62%;background:#dc2626;"></div></div></div>
+            <div class="stat-card"><h3>Images</h3><p>${fmtSize(sumBytes(SAMPLE.images))} · ${SAMPLE.images.length} files</p><div class="bar"><div style="width:18%;background:#7e22ce;"></div></div></div>
+            <div class="stat-card"><h3>Documents &amp; Audio</h3><p>${fmtSize(sumBytes(SAMPLE.documents) + sumBytes(SAMPLE.audio))}</p><div class="bar"><div style="width:12%;background:#0f766e;"></div></div></div>
+          </div>`;
+        return;
+      }
+
+      if (id === "apps") {
+        body.innerHTML = `<div class="file-list">` + SAMPLE.apps.map(a => `
+          <div class="file-row">
+            <div class="file-info">
+              <div class="file-badge">🤖</div>
+              <div>
+                <div class="file-name">${a.name}</div>
+                <div class="file-meta">${a.pkg} · v${a.version} · ${fmtSize(a.size)}</div>
+              </div>
+            </div>
+            <div class="row-actions">
+              <button class="small-btn" onclick="alert('Installed on spare phone (${a.pkg})')">Info</button>
+            </div>
+          </div>
+        `).join("") + `</div>`;
+        return;
+      }
+
+      if (id === "remote") {
+        const currentUrl = location.origin && location.origin !== "null" ? location.origin : "http://192.168.1.50:8080";
+        const remoteSettingsLink = nativeClient
+          ? `<div style="margin-top:10px;"><a class="small-btn primary" href="/connection" style="display:inline-flex;align-items:center;text-decoration:none;">Change server / static IP</a></div>`
+          : "";
+        body.innerHTML = `
+          <div class="analysis-grid">
+            <div class="stat-card">
+              <h3>🏠 Current Server</h3>
+              <p style="margin-top:6px;">Connected address:<br/><strong>${escHtml(currentUrl)}</strong></p>
+              ${remoteSettingsLink}
+            </div>
+            <div class="stat-card">
+              <h3>🌐 Static Public IP / Internet</h3>
+              <p style="margin-top:6px;">Once you have a static public IP, domain, or tunnel, enter it in <strong>Server settings &amp; alerts</strong>:<br/>
+              • Static IPv4: <strong>203.0.113.10</strong> or <strong>203.0.113.10:8080</strong><br/>
+              • Custom port / HTTP: <strong>http://203.0.113.10:9090</strong><br/>
+              • Domain / HTTPS: <strong>https://nas.example.com</strong><br/>
+              • Tailscale: <strong>100.x.x.x</strong><br/>
+              Forward TCP port <strong>8080</strong> on your router to the server phone and keep <strong>Allow internet / static IP access</strong> turned on in the server app.</p>
+            </div>
+            <div class="stat-card">
+              <h3>🌙 Background Sync Window</h3>
+              <p id="syncWindowStatus" style="margin-top:6px;">${state.previewMode ? "Preview mode · 11:00 PM – 2:00 AM window enabled (on-demand idle)." : "Checking server window…"}</p>
+            </div>
+          </div>`;
+        if (!state.previewMode && session) {
+          const ticket = pageNumber;
+          request("sync-window", {}, 8000).then(sw => {
+            if (ticket !== pageNumber) return;
+            const el = byId("syncWindowStatus");
+            if (!el) return;
+            const remoteFlag = state.storage && state.storage.allowRemote === false
+              ? " · Remote IP access is OFF on server"
+              : " · Remote IP access is ON";
+            el.textContent = sw.nightWindowOnly
+              ? `Night window ${sw.windowStart} – ${sw.windowEnd} · ${sw.inWindow ? "Currently open" : "Waiting until night"}${remoteFlag}`
+              : `Always allowed (on-demand mode active)${remoteFlag}`;
+          }).catch(() => {
+            const el = byId("syncWindowStatus");
+            if (el) el.textContent = "Could not load sync window status.";
+          });
+        }
+        return;
+      }
+
+      const map = {
+        downloads: SAMPLE.downloads,
+        images: SAMPLE.images,
+        audio: SAMPLE.audio,
+        videos: SAMPLE.videos,
+        docs: SAMPLE.documents,
+        newfiles: [...SAMPLE.images, ...SAMPLE.videos, ...SAMPLE.documents].slice(0, 6)
+      };
+      renderFileRows(map[id] || []);
+    }
+
+    let msgCache = [];
+    let msgApp = null;     // Level 1: null (apps list) -> "WhatsApp" (chats list)
+    let msgSender = null;  // Level 3: "Vijendra" (single chat thread)
+
+    function getMsgReadMap() {
+      try { return JSON.parse(localStorage.getItem("pocketnas_msg_read") || "{}"); } catch (_) { return {}; }
+    }
+    function setMsgReadTime(app, sender, ts) {
+      try {
+        const map = getMsgReadMap();
+        const key = `${app}::${sender}`;
+        map[key] = Math.max(map[key] || 0, ts || Date.now());
+        localStorage.setItem("pocketnas_msg_read", JSON.stringify(map));
+      } catch (_) {}
+    }
+    function isMsgUnread(m, readMap) {
+      const key = `${m.app || "Other"}::${m.title || "Notification"}`;
+      return (m.time || 0) > (readMap[key] || 0);
+    }
+
+    function fmtMsgTime(ts) {
+      if (!ts) return "";
+      try {
+        return new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      } catch (_) {
+        return "";
+      }
+    }
+
+    function escHtml(s) {
+      return String(s || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function escAttr(s) {
+      return escHtml(s).replace(/'/g, "\\'");
+    }
+
+    async function loadMessages(keepNav = false) {
+      const ticket = ++pageNumber;
+      if (!keepNav) { msgApp = null; msgSender = null; }
+      const body = document.getElementById("sectionBody");
+      body.innerHTML = `<div class="stat-card"><p>Loading messages…</p></div>`;
+      if (state.previewMode) {
+        msgCache = [
+          { app: "WhatsApp", title: "Vijendra", text: "Hey, testing first message", time: Date.now() - 360000 },
+          { app: "WhatsApp", title: "Vijendra", text: "Second message in the same chat!", time: Date.now() - 120000 },
+          { app: "WhatsApp", title: "Ravi", text: "See you at 6 PM.", time: Date.now() - 900000 },
+          { app: "Instagram", title: "rahul_k", text: "Sent you a reel.", time: Date.now() - 2400000 },
+          { app: "YouTube", title: "TechChannel", text: "New video uploaded.", time: Date.now() - 4800000 }
+        ];
+        renderMessages();
+        return;
+      }
+      try {
+        const data = await request("notifications");
+        if (ticket !== pageNumber) return;
+        msgCache = data.items || [];
+        renderMessages();
+      } catch (error) {
+        if (ticket !== pageNumber) return;
+        body.innerHTML = `<div class="stat-card"><p>${escHtml(error.message || "Could not load notifications from the server.")}</p></div>`;
+      }
+    }
+
+    async function clearMessages() {
+      if (!state.previewMode) {
+        try {
+          await request("notifications/clear", { method: "POST" });
+        } catch (error) {
+          alert(error.message || "Could not clear messages.");
+          return;
+        }
+      }
+      msgCache = [];
+      msgApp = null;
+      msgSender = null;
+      try { localStorage.removeItem("pocketnas_msg_read"); } catch (_) {}
+      renderMessages();
+    }
+
+    function openMsgApp(app) { msgApp = app; msgSender = null; renderMessages(); }
+    function openMsgChat(app, sender) {
+      msgApp = app;
+      msgSender = sender;
+      const maxTs = msgCache
+        .filter(m => (m.app || "Other") === app && (m.title || "Notification") === sender)
+        .reduce((mx, m) => Math.max(mx, m.time || 0), 0);
+      setMsgReadTime(app, sender, maxTs);
+      renderMessages();
+    }
+    function msgBack() {
+      if (msgSender !== null) { msgSender = null; }
+      else { msgApp = null; }
+      renderMessages();
+    }
+
+    function renderMessages() {
+      const body = document.getElementById("sectionBody");
+      const readMap = getMsgReadMap();
+      const toolbar = (backLabel) => `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+          <div>${backLabel ? `<button class="small-btn" onclick="msgBack()">← ${escHtml(backLabel)}</button>` : ""}</div>
+          <div style="display:flex;gap:8px;">
+            <button class="small-btn" onclick="loadMessages(true)">Refresh</button>
+            <button class="small-btn" onclick="clearMessages()">Clear</button>
+          </div>
+        </div>`;
+
+      if (!msgCache.length) {
+        body.innerHTML = toolbar("") + `<div class="stat-card"><p>No messages yet.</p></div>`;
+        return;
+      }
+
+      // Level 1: Grouped by App (WhatsApp, Instagram, YouTube, ...)
+      if (msgApp === null) {
+        const byApp = new Map();
+        for (const m of msgCache) {
+          const app = m.app || "Other";
+          if (!byApp.has(app)) byApp.set(app, []);
+          byApp.get(app).push(m);
+        }
+        const rows = Array.from(byApp.entries()).map(([app, list]) => {
+          const sorted = list.slice().sort((a, b) => (b.time || 0) - (a.time || 0));
+          const latest = sorted[0];
+          const chatsCount = new Set(list.map(m => m.title || "Notification")).size;
+          const unread = list.filter(m => isMsgUnread(m, readMap)).length;
+          const badge = unread > 0
+            ? `<span style="background:#10b981;color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;">${unread} unread</span>`
+            : `<span class="msg-time">${fmtMsgTime(latest.time)}</span>`;
+          return `
+            <div class="msg-item" style="cursor:pointer;" data-app="${escHtml(app)}">
+              <div class="msg-top">
+                <span class="msg-title">${escHtml(app)}</span>
+                ${badge}
+              </div>
+              <div class="msg-text">${chatsCount} ${chatsCount === 1 ? "chat" : "chats"} · ${escHtml(latest.title || "")}: ${escHtml(latest.text || "")}</div>
+            </div>`;
+        }).join("");
+        body.innerHTML = toolbar("") + `<div class="file-list">${rows}</div>`;
+        body.querySelectorAll(".msg-item[data-app]").forEach(el => {
+          el.addEventListener("click", () => openMsgApp(el.dataset.app));
+        });
+        return;
+      }
+
+      // Level 2: Chats inside the selected App (one single chat per sender)
+      const appItems = msgCache.filter(m => (m.app || "Other") === msgApp);
+      if (msgSender === null) {
+        const bySender = new Map();
+        for (const m of appItems) {
+          const sender = m.title || "Notification";
+          if (!bySender.has(sender)) bySender.set(sender, []);
+          bySender.get(sender).push(m);
+        }
+        const rows = Array.from(bySender.entries())
+          .map(([sender, list]) => {
+            const sorted = list.slice().sort((a, b) => (b.time || 0) - (a.time || 0));
+            return { sender, latest: sorted[0], count: list.length, unread: list.filter(m => isMsgUnread(m, readMap)).length };
+          })
+          .sort((a, b) => (b.latest.time || 0) - (a.latest.time || 0))
+          .map(({ sender, latest, count, unread }) => {
+            const badge = unread > 0
+              ? `<span style="background:#10b981;color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;">${unread}</span>`
+              : `<span class="msg-time">${fmtMsgTime(latest.time)}</span>`;
+            return `
+              <div class="msg-item" style="cursor:pointer;" data-app="${escHtml(msgApp)}" data-sender="${escHtml(sender)}">
+                <div class="msg-top">
+                  <span class="msg-title">${escHtml(sender)}</span>
+                  ${badge}
+                </div>
+                <div class="msg-text">${escHtml(latest.text || "")} · ${count} ${count === 1 ? "msg" : "msgs"}</div>
+              </div>`;
+          }).join("");
+        body.innerHTML = toolbar("Apps") + `<div class="stat-card" style="padding:10px 14px;margin-bottom:10px;"><strong>${escHtml(msgApp)}</strong></div><div class="file-list">${rows}</div>`;
+        body.querySelectorAll(".msg-item[data-sender]").forEach(el => {
+          el.addEventListener("click", () => openMsgChat(el.dataset.app, el.dataset.sender));
+        });
+        return;
+      }
+
+      // Level 3: Single Chat Thread (all messages from this sender in order)
+      const thread = appItems
+        .filter(m => (m.title || "Notification") === msgSender)
+        .sort((a, b) => (a.time || 0) - (b.time || 0));
+      const bubbles = thread.map(m => `
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px 16px 16px 4px;padding:10px 13px;margin-bottom:8px;max-width:90%;">
+          <div style="font-size:14px;color:var(--text);word-break:break-word;">${escHtml(m.text || "")}</div>
+          <div class="msg-time" style="margin-top:4px;text-align:right;">${fmtMsgTime(m.time)}</div>
+        </div>`).join("");
+      body.innerHTML = toolbar(msgApp) + `
+        <div class="stat-card" style="padding:10px 14px;margin-bottom:10px;">
+          <strong>${escHtml(msgSender)}</strong> <span class="msg-time">· ${escHtml(msgApp)}</span>
+        </div>
+        <div>${bubbles || `<div class="stat-card"><p>No messages.</p></div>`}</div>`;
+    }
+
+    function openFolder(path) {
+      state.currentPath = path;
+      const parts = path.split("/").filter(Boolean);
+      const crumbs = ["Main storage", ...parts];
+      renderCrumbs(crumbs, true);
+      if (!state.previewMode) return loadSection("storage", path);
+      const entries = SAMPLE.folders[path] || [];
+      const body = document.getElementById("sectionBody");
+      if (!entries.length) {
+        body.innerHTML = `<div class="stat-card"><p>This folder is empty in Preview Mode.</p></div>`;
+        return;
+      }
+      body.innerHTML = `<div class="file-list">` + entries.map(e => {
+        if (e.isDir) {
+          const next = (path === "/" ? "" : path) + "/" + e.name;
+          return `
+            <div class="file-row">
+              <div class="file-info" onclick="openFolder('${next}')">
+                <div class="file-badge">📁</div>
+                <div><div class="file-name">${e.name}</div><div class="file-meta">Folder</div></div>
+              </div>
+              <div class="row-actions"><button class="small-btn" onclick="openFolder('${next}')">Open</button></div>
+            </div>`;
+        }
+        return fileRowHtml(e);
+      }).join("") + `</div>`;
+    }
+
+    function renderCrumbs(items, isStorage = false) {
+      const el = document.getElementById("breadcrumbs");
+      el.innerHTML = `<button class="crumb-btn" onclick="goHome()">Home</button>` + items.map((c, idx) => {
+        if (!isStorage) return `<span>/</span><strong>${c}</strong>`;
+        const target = idx === 0 ? "/" : "/" + items.slice(1, idx + 1).join("/");
+        return `<span>/</span><button class="crumb-btn" data-path="${escapeText(target)}" onclick="openFolder(this.dataset.path)">${escapeText(c)}</button>`;
+      }).join("");
+    }
+
+    function fileRowHtml(f) {
+      const mime = f.mime || "";
+      const icon = mime.startsWith("image/") ? "🖼️" : mime.startsWith("video/") ? "🎬" : mime.startsWith("audio/") ? "🎵" : "📄";
+      const canPreview = mime.startsWith("image/") || mime.startsWith("video/") || mime.startsWith("audio/");
+      const safeName = f.name.replace(/'/g, "\\'");
+      return `
+        <div class="file-row">
+          <div class="file-info" onclick="previewFile('${safeName}', '${mime}', '${f.url || ""}')">
+            <div class="file-badge">${icon}</div>
+            <div>
+              <div class="file-name">${f.name}</div>
+              <div class="file-meta">${fmtSize(f.size)}${f.date ? " · " + f.date : ""}</div>
+            </div>
+          </div>
+          <div class="row-actions">
+            ${canPreview ? `<button class="small-btn primary" onclick="previewFile('${safeName}', '${mime}', '${f.url || ""}')">Open</button>` : ""}
+            <button class="small-btn" onclick="alert('On your phone this downloads ${safeName}')">Download</button>
+          </div>
+        </div>`;
+    }
+
+    function renderFileRows(list) {
+      const body = document.getElementById("sectionBody");
+      if (!list.length) {
+        body.innerHTML = `<div class="stat-card"><p>No files found.</p></div>`;
+        return;
+      }
+      body.innerHTML = `<div class="file-list">` + list.map(fileRowHtml).join("") + `</div>`;
+    }
+
+    function previewFile(name, mime, url) {
+      if (!url) {
+        alert(`Preview Mode: on your phone this opens "${name}" directly from storage.`);
+        return;
+      }
+      document.getElementById("viewerTitle").textContent = name;
+      const body = document.getElementById("viewerBody");
+      const media = document.createElement(mime.startsWith("video/") ? "video" : mime.startsWith("audio/") ? "audio" : "img");
+      media.controls = media.autoplay = true;
+      media.src = url;
+      media.alt = name;
+      body.innerHTML = "";
+      body.appendChild(media);
+      document.getElementById("viewerModal").classList.remove("hidden");
+    }
+
+    function closeViewer() {
+      document.getElementById("viewerBody").innerHTML = "";
+      document.getElementById("viewerModal").classList.add("hidden");
+    }
+
+    function uploadFile() {
+      const input = document.getElementById("uploadInput");
+      const file = input.files[0];
+      if (!file) return;
+
+      if (!state.previewMode) { input.value = ""; return uploadLive(file); }
+      const mime = file.type || "";
+      const targetKey = mime.startsWith("image/") ? "images"
+        : mime.startsWith("video/") ? "videos"
+        : mime.startsWith("audio/") ? "audio"
+        : mime === "application/pdf" || file.name.match(/\.(pdf|doc|docx|txt|xls|xlsx)$/i) ? "documents"
+        : "downloads";
+
+      const entry = { name: file.name, size: file.size, mime, date: "Just now" };
+      SAMPLE[targetKey].unshift(entry);
+      input.value = "";
+
+      if (state.currentSection === "home") renderHome();
+      else if (state.currentSection === targetKey || (state.currentSection === "docs" && targetKey === "documents")) {
+        openSection(state.currentSection);
+      }
+      alert(`Uploaded "${file.name}" to ${targetKey.charAt(0).toUpperCase() + targetKey.slice(1)} (Preview Mode).`);
+    }
+
+    let profileVersion = -1;
+    let profileEpoch = 0;
+    let avatarData = "";
+
+    function renderProfile() {
+      const av = byId("pmAvatar");
+      byId("pmName").textContent = state.user;
+      av.textContent = Array.from(state.user)[0] || "V";
+      if (avatarData) {
+        const image = new Image();
+        image.alt = state.user;
+        image.src = "data:image/jpeg;base64," + avatarData;
+        av.textContent = "";
+        av.appendChild(image);
+      }
+    }
+
+    async function syncProfile(patch) {
+      const epoch = profileEpoch;
+      const profile = await request("profile", patch ? {
+        method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(patch)
+      } : {});
+      if (epoch !== profileEpoch || profile.version < profileVersion) return;
+      profileVersion = profile.version;
+      state.user = profile.displayName;
+      avatarData = profile.photo;
+      renderProfile();
+    }
+
+    async function saveProfile(patch) {
+      if (state.previewMode) {
+        if (patch.displayName) state.user = patch.displayName;
+        if (patch.photo) {
+          avatarData = patch.photo;
+          try { localStorage.setItem("pocketnas_avatar", "data:image/jpeg;base64," + avatarData); } catch (_) {}
+        }
+        renderProfile();
+        return;
+      }
+      if (!session) return;
+      try { await syncProfile(patch); }
+      catch (error) { if (session) alert("Profile was not saved. " + error.message); }
+    }
+
+    function onProfilePhotoSelected() {
+      const input = byId("profilePhotoInput");
+      const file = input.files[0];
+      input.value = "";
+      if (!file) return;
+      const epoch = profileEpoch;
+      const image = new Image();
+      image.onload = () => {
+        URL.revokeObjectURL(image.src);
+        if (epoch !== profileEpoch) return;
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 256;
+        const size = Math.min(image.naturalWidth, image.naturalHeight);
+        canvas.getContext("2d").drawImage(image, (image.naturalWidth-size)/2,
+          (image.naturalHeight-size)/2, size, size, 0, 0, 256, 256);
+        saveProfile({photo:canvas.toDataURL("image/jpeg", 0.85).split(",")[1]});
+      };
+      image.onerror = () => { URL.revokeObjectURL(image.src); alert("Choose a supported photo."); };
+      image.src = URL.createObjectURL(file);
+    }
+
+    function editProfileName() {
+      const next = prompt("Shared display name (visible to everyone using this login)", state.user);
+      if (next === null) return;
+      if (!next.trim() || next.trim().length > 64) return alert("Use 1–64 characters.");
+      saveProfile({displayName:next.trim()});
+    }
+
+    async function submitLogin() {
+      const name = document.getElementById("loginName").value.trim();
+      const pin = document.getElementById("loginPin").value.trim();
+      const err = document.getElementById("loginError");
+      err.textContent = "";
+      if (!state.previewMode) {
+        if (!name || !pin) { err.textContent = "Enter your username and password."; return; }
+        const button = document.querySelector(".vj-submit");
+        if (button.disabled) return;
+        button.disabled = true;
+        try {
+          await request("login", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({name,pin})});
+          updateSpace(await request("status"));
+          await syncProfile();
+          session = true;
+          byId("loginPin").value = "";
+          healthTimer = setTimeout(checkServer, 45000);
+        } catch (error) { err.textContent = error.message; return; }
+        finally { button.disabled = false; }
+      } else if (pin !== "1234") {
+        err.textContent = "Preview mode: use PIN 1234";
+        return;
+      }
+      if (state.previewMode) {
+        state.user = name;
+        try { avatarData = (localStorage.getItem("pocketnas_avatar") || "").split(",")[1] || ""; } catch (_) {}
+        renderProfile();
+      }
+      document.getElementById("loginView").classList.add("hidden");
+      document.getElementById("appView").classList.remove("hidden");
+      goHome();
+    }
+
+    function logout() {
+      if (!state.previewMode) request("logout", {method:"POST"}).catch(() => {
+        byId("loginError").textContent = "Signed out here. Server logout could not be confirmed.";
+      });
+      signOut("");
+    }
+
+    function signOut(message) {
+      session = false;
+      ++profileEpoch;
+      profileVersion = -1;
+      state.user = "";
+      avatarData = "";
+      renderProfile();
+      byId("sbProfilePopover").classList.add("hidden");
+      clearTimeout(healthTimer);
+      ++pageNumber;
+      closeViewer();
+      closeSidebar();
+      state.currentSection = "home";
+      byId("sectionBody").textContent = "";
+      byId("transfer").textContent = "";
+      byId("loginError").textContent = message;
+      document.getElementById("appView").classList.add("hidden");
+      document.getElementById("loginView").classList.remove("hidden");
+      document.getElementById("loginPin").value = "";
+    }
+
+    function onTopLeftClick() {
+      if (state.currentSection === "home") openSidebar();
+      else goHome();
+    }
+
+    function openSidebar() {
+      if (session) checkServer();
+      document.getElementById("sidebar").classList.add("open");
+      document.getElementById("sidebarBackdrop").classList.remove("hidden");
+    }
+
+    function closeSidebar() {
+      document.getElementById("sidebar").classList.remove("open");
+      document.getElementById("sidebarBackdrop").classList.add("hidden");
+    }
+
+    // Swipe-left gesture to close sidebar on touchscreens
+    let sbTouchStartX = 0;
+    document.getElementById("sidebar").addEventListener("touchstart", e => {
+      sbTouchStartX = e.touches[0].clientX;
+    }, { passive: true });
+    document.getElementById("sidebar").addEventListener("touchend", e => {
+      const dx = e.changedTouches[0].clientX - sbTouchStartX;
+      if (dx < -50) closeSidebar();
+    }, { passive: true });
+
+    function navTo(sectionId) {
+      closeSidebar();
+      if (sectionId === "home") goHome();
+      else openSection(sectionId);
+    }
+
+    function getSavedTheme() {
+      try {
+        return localStorage.getItem("pocketnas_theme");
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function saveTheme(mode) {
+      try {
+        localStorage.setItem("pocketnas_theme", mode);
+      } catch (_) {}
+    }
+
+    function applyTheme(mode) {
+      const isDark = mode === "dark";
+      document.documentElement.classList.toggle("dark", isDark);
+      document.body.classList.toggle("dark", isDark);
+      const icon = isDark ? "☀️" : "🌙";
+      const el = document.getElementById("sidebarThemeIcon");
+      if (el) el.textContent = icon;
+    }
+
+    function toggleTheme() {
+      const isDarkNow = document.body.classList.contains("dark");
+      const next = isDarkNow ? "light" : "dark";
+      saveTheme(next);
+      applyTheme(next);
+    }
+
+    const initialTheme = getSavedTheme()
+      || (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    applyTheme(initialTheme);
+
+    function replayLogoAnim() {
+      const holder = document.querySelector(".vj-logo-holder");
+      if (!holder) return;
+      const clone = holder.cloneNode(true);
+      holder.parentNode.replaceChild(clone, holder);
+    }
+
+    function togglePinVisibility() {
+      const inp = document.getElementById("loginPin");
+      const isPwd = inp.type === "password";
+      inp.type = isPwd ? "text" : "password";
+      document.getElementById("pinEyeBtn").textContent = isPwd ? "🙈" : "👁";
+    }
+
+    document.getElementById("loginPin").addEventListener("keydown", e => {
+      if (e.key === "Enter") submitLogin();
+    });
+
+    // Only a standalone file opened outside the connected app runs the demo.
+    if (nativeClient) document.querySelectorAll(".connection-link").forEach(link => link.classList.remove("hidden"));
+    document.addEventListener("visibilitychange", checkServer);
+    window.addEventListener("online", checkServer);
+    if (state.previewMode) showConnection("Preview");
+    else initSession();
+    const AUTO_FILL_DEMO = state.previewMode;
+    if (AUTO_FILL_DEMO) {
+      document.getElementById("loginName").value = "Vijendra";
+      document.getElementById("loginPin").value = "1234";
+    }
+  </script>
+</body>
+</html>
