@@ -127,3 +127,10 @@ Output APKs are generated at:
 - Plain `http://` traffic (including credentials and session cookies) is **unencrypted**. Use HTTP only on trusted private networks.
 - If exposing the server over the internet via a **static public IP** or domain, placing it behind an **HTTPS reverse proxy / TLS tunnel** is strongly recommended.
 - Leave **Notification Access** disabled on shared family devices unless everyone signed in should be able to view cached notification previews.
+
+---
+
+## License
+
+Copyright © 2026 Vijendra Lodhi. **All Rights Reserved.**  
+See [LICENSE](LICENSE) for details. No copying, modification, redistribution, or use is permitted without prior written permission.
