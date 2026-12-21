@@ -22,6 +22,7 @@ class ServerService : Service() {
     private var server: TinyHttpServer? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var wifiLock: WifiManager.WifiLock? = null
+    private var responder: LanResponder? = null
     private var nsdManager: NsdManager? = null
     private var registrationListener: NsdManager.RegistrationListener? = null
 
@@ -32,6 +33,7 @@ class ServerService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
+            getSharedPreferences(MainActivity.PREFS_NAME, MODE_PRIVATE).edit().putBoolean("server_enabled", false).apply()
             stopSelf()
             return START_NOT_STICKY
         }
@@ -80,11 +82,9 @@ class ServerService : Service() {
 
     private fun registerNsd() {
         if (registrationListener != null) return
+        val deviceLabel = discoveryName(this)
+        if (responder == null) responder = LanResponder(deviceLabel).also { it.start() }
         runCatching {
-            val deviceLabel = "${Build.MANUFACTURER.replaceFirstChar { it.uppercase() }} ${Build.MODEL}"
-                .replace(Regex("[^A-Za-z0-9 _-]"), "")
-                .trim()
-                .ifEmpty { "Device" }
             val info = NsdServiceInfo().apply {
                 serviceName = "PocketNAS - $deviceLabel"
                 serviceType = "_pocketnas._tcp."
@@ -93,7 +93,7 @@ class ServerService : Service() {
             val listener = object : NsdManager.RegistrationListener {
                 override fun onServiceRegistered(serviceInfo: NsdServiceInfo) {}
                 override fun onRegistrationFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {
-                    registrationListener = null
+                    if (registrationListener === this) registrationListener = null
                 }
                 override fun onServiceUnregistered(serviceInfo: NsdServiceInfo) {}
                 override fun onUnregistrationFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {}
@@ -106,6 +106,8 @@ class ServerService : Service() {
     }
 
     private fun unregisterNsd() {
+        responder?.close()
+        responder = null
         val listener = registrationListener ?: return
         registrationListener = null
         runCatching { nsdManager?.unregisterService(listener) }
@@ -163,6 +165,10 @@ class ServerService : Service() {
             .setContentText(text)
             .setSmallIcon(android.R.drawable.stat_sys_upload_done)
             .setContentIntent(openIntent)
+            .addAction(android.R.drawable.ic_menu_view, "Show app", openIntent)
+            .addAction(android.R.drawable.ic_media_pause, "Stop server", PendingIntent.getService(
+                this, 1, Intent(this, ServerService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE
+            ))
             .setOngoing(true)
             .build()
     }
@@ -180,6 +186,21 @@ class ServerService : Service() {
         private var active: ServerService? = null
         var listening = false
             private set
+
+        const val NAME_KEY = "discovery_name"
+
+        fun discoveryName(context: Context): String =
+            context.getSharedPreferences(MainActivity.PREFS_NAME, MODE_PRIVATE)
+                .getString(NAME_KEY, null) ?: Build.MODEL.takeIf { it.toByteArray().size <= 44 } ?: "PocketNAS"
+
+        fun rename(context: Context, name: String) {
+            if (name == discoveryName(context)) return
+            context.getSharedPreferences(MainActivity.PREFS_NAME, MODE_PRIVATE).edit().putString(NAME_KEY, name).apply()
+            active?.takeIf { listening }?.apply {
+                unregisterNsd()
+                registerNsd()
+            }
+        }
 
         fun credentialsChanged() { active?.server?.invalidateSessions() }
 

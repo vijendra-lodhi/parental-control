@@ -12,7 +12,6 @@ import android.webkit.WebResourceError
 import androidx.appcompat.app.AlertDialog
 import android.net.Uri
 import android.net.nsd.NsdManager
-import android.net.nsd.NsdServiceInfo
 import android.os.Bundle
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -27,8 +26,7 @@ class MainActivity : AppCompatActivity() {
     private val prefs by lazy { getSharedPreferences("server", MODE_PRIVATE) }
     private var base = ""
     private var dialog: AlertDialog? = null
-    private var nsdManager: NsdManager? = null
-    private var discoveryListener: NsdManager.DiscoveryListener? = null
+    private var discovery: LanDiscovery? = null
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (!granted) {
             prefs.edit().putBoolean("monitor", false).apply()
@@ -158,14 +156,14 @@ class MainActivity : AppCompatActivity() {
             isChecked = prefs.getBoolean("monitor", false)
         }
         val foundHeader = TextView(this).apply {
-            text = "Scanning your Wi-Fi for servers…"
+            text = "Looking for servers…"
             textSize = 13f
             setPadding(0, 0, 0, 8)
         }
         val foundList = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
         }
-        val foundSet = LinkedHashMap<String, String>()
+        val foundSet = mutableSetOf<String>()
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             val pad = (24 * resources.displayMetrics.density).toInt()
@@ -176,54 +174,21 @@ class MainActivity : AppCompatActivity() {
             addView(monitor)
         }
         val box = AlertDialog.Builder(this)
-            .setTitle(if (unreachable) "Server unreachable" else "Connect to PocketNAS")
-            .setMessage((if (unreachable) "Check Wi-Fi or mobile data, and unlock the server after a restart. " else "") +
-                "Tap a server found on Wi-Fi, or enter a static public IP, IP:port, Tailscale 100.x.x.x, domain, or https:// URL.")
-            .setView(panel).setPositiveButton("Connect", null)
+            .setTitle(if (unreachable) "Server unreachable" else "Remote connection")
+            .setMessage("Choose a server on this Wi-Fi or hotspot, or enter its address. Sign in separately on each device.")
+            .setView(ScrollView(this).apply { addView(panel) })
+            .setPositiveButton("Connect", null).setNeutralButton("Rescan", null)
             .setNegativeButton(if (base.isEmpty() || unreachable) "Exit" else "Cancel") { _, _ ->
-                stopDiscovery()
                 if (base.isEmpty() || unreachable) finish()
             }.setOnCancelListener {
-                stopDiscovery()
                 if (base.isEmpty() || unreachable) finish()
+            }.setOnDismissListener {
+                discovery?.close()
+                discovery = null
+                dialog = null
             }.show()
         dialog = box
-        startDiscovery { foundName, foundIp, foundPort ->
-            runOnUiThread {
-                if (!box.isShowing) return@runOnUiThread
-                val key = "$foundIp:$foundPort"
-                if (foundSet.containsKey(key)) return@runOnUiThread
-                foundSet[key] = foundName
-                foundHeader.text = "Available servers (${foundSet.size}):"
-                val btn = Button(this).apply {
-                    text = "$foundName ($key)"
-                    isAllCaps = false
-                    setOnClickListener {
-                        val newBase = "http://$foundIp:$foundPort"
-                        val changed = newBase != base
-                        base = newBase
-                        address.setText(foundIp)
-                        val enabled = monitor.isChecked
-                        prefs.edit().putString("url", base).putBoolean("monitor", enabled).putInt("misses", 0).apply()
-                        HealthJob.configure(this@MainActivity, enabled)
-                        if (enabled && android.os.Build.VERSION.SDK_INT >= 33) {
-                            permission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-                        }
-                        stopDiscovery()
-                        box.dismiss()
-                        if (changed || unreachable) webView.loadUrl("$base/")
-                    }
-                }
-                foundList.addView(btn)
-            }
-        }
-        box.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-            val newBase = parseServerUrl(address.text.toString())
-            if (newBase == null) {
-                address.error = "Enter a valid IP, IP:port, domain, or http(s):// URL"
-                return@setOnClickListener
-            }
-            stopDiscovery()
+        fun connect(newBase: String) {
             val changed = newBase != base
             base = newBase
             val enabled = monitor.isChecked
@@ -232,6 +197,37 @@ class MainActivity : AppCompatActivity() {
             if (enabled && android.os.Build.VERSION.SDK_INT >= 33) permission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
             box.dismiss()
             if (changed || unreachable) webView.loadUrl("$base/")
+        }
+        fun scan() {
+            discovery?.close()
+            foundSet.clear()
+            foundList.removeAllViews()
+            foundHeader.text = "Looking for servers…"
+            val scan = LanDiscovery(getSystemService(NsdManager::class.java)) { name, ip, port ->
+                val key = "$ip:$port"
+                if (box.isShowing && foundSet.add(key)) {
+                    foundHeader.text = "Available servers (${foundSet.size})"
+                    foundList.addView(Button(this).apply {
+                        text = "$name\n$key" + if (base == "http://$key") " · Current" else ""
+                        isAllCaps = false
+                        setOnClickListener { connect("http://$key") }
+                    })
+                }
+            }
+            discovery = scan
+            scan.start()
+            foundHeader.postDelayed({
+                if (discovery === scan && foundSet.isEmpty()) {
+                    foundHeader.text = "No servers found. Check that PocketNAS is running, rescan or enter the server address."
+                }
+            }, 5000)
+        }
+        scan()
+        box.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener { scan() }
+        box.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val parsed = parseServerUrl(address.text.toString())
+            if (parsed == null) address.error = "Enter a valid IP, IP:port, domain, or http(s):// URL"
+            else connect(parsed)
         }
     }
 
@@ -310,44 +306,8 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun startDiscovery(onFound: (String, String, Int) -> Unit) {
-        stopDiscovery()
-        runCatching {
-            val mgr = getSystemService(NSD_SERVICE) as NsdManager
-            nsdManager = mgr
-            val listener = object : NsdManager.DiscoveryListener {
-                override fun onDiscoveryStarted(regType: String) {}
-                override fun onServiceFound(service: NsdServiceInfo) {
-                    if (service.serviceType.contains("_pocketnas._tcp")) {
-                        runCatching {
-                            mgr.resolveService(service, object : NsdManager.ResolveListener {
-                                override fun onResolveFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {}
-                                override fun onServiceResolved(serviceInfo: NsdServiceInfo) {
-                                    val host = serviceInfo.host?.hostAddress ?: return
-                                    onFound(serviceInfo.serviceName ?: "PocketNAS", host, serviceInfo.port)
-                                }
-                            })
-                        }
-                    }
-                }
-                override fun onServiceLost(service: NsdServiceInfo) {}
-                override fun onDiscoveryStopped(serviceType: String) {}
-                override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) { stopDiscovery() }
-                override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) { stopDiscovery() }
-            }
-            discoveryListener = listener
-            mgr.discoverServices("_pocketnas._tcp.", NsdManager.PROTOCOL_DNS_SD, listener)
-        }
-    }
-
-    private fun stopDiscovery() {
-        val listener = discoveryListener ?: return
-        discoveryListener = null
-        runCatching { nsdManager?.stopServiceDiscovery(listener) }
-    }
-
     override fun onDestroy() {
-        stopDiscovery()
+        discovery?.close()
         dialog?.dismiss()
         if (::webView.isInitialized) webView.destroy()
         super.onDestroy()

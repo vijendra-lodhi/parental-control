@@ -11,8 +11,8 @@ android {
         applicationId = "com.pocketnas"
         minSdk = 29
         targetSdk = 35
-        versionCode = 6
-        versionName = "0.3.4"
+        versionCode = 7
+        versionName = "0.4.0"
     }
 
     buildTypes {

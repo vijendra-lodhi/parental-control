@@ -184,6 +184,8 @@ class MainActivity : AppCompatActivity() {
                         val edit = prefs.edit().putBoolean("server_enabled", ServerService.shouldRun(this@MainActivity))
                         if (u != prefs.getString(KEY_USERNAME, "vijendra")) Profile.reset(prefs, edit)
                         edit.putString(KEY_USERNAME, u).putString(KEY_FAMILY_PIN, p).apply()
+                        // A stopped server can still have persistent sessions on disk.
+                        prefs.edit().remove("active_sessions_json").remove("active_sessions").apply()
                         ServerService.credentialsChanged()
                     }
                     Toast.makeText(this@MainActivity, "Credentials saved", Toast.LENGTH_SHORT).show()
@@ -198,6 +200,31 @@ class MainActivity : AppCompatActivity() {
         }
 
         root.addView(title)
+        root.addView(Button(this).apply {
+            isAllCaps = false
+            text = "Network name · ${ServerService.discoveryName(context)}"
+            setOnClickListener {
+                val field = EditText(context).apply {
+                    setSingleLine()
+                    setText(ServerService.discoveryName(context))
+                    selectAll()
+                }
+                val box = androidx.appcompat.app.AlertDialog.Builder(context)
+                    .setTitle("Server name")
+                    .setMessage("Visible to nearby devices on this network. Choose a different name for each server.")
+                    .setView(field).setNegativeButton("Cancel", null).setPositiveButton("Save", null).show()
+                box.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener {
+                    val name = field.text.toString().trim()
+                    if (name.isEmpty() || name.toByteArray().size > 44 || name.any { it.isISOControl() }) {
+                        field.error = "Enter a short name (up to 44 UTF-8 bytes)"
+                    } else {
+                        ServerService.rename(context, name)
+                        text = "Network name · $name"
+                        box.dismiss()
+                    }
+                }
+            }
+        })
         root.addView(storageBtn)
         root.addView(batteryBtn)
         root.addView(notifAccessBtn)
@@ -236,6 +263,13 @@ class MainActivity : AppCompatActivity() {
             setPadding(0, 18, 0, 8)
         }
         root.addView(connection)
+        root.addView(Button(this).apply {
+            text = "Hide app"
+            setOnClickListener {
+                Toast.makeText(context, "Reopen PocketNAS from the launcher or the server notification", Toast.LENGTH_LONG).show()
+                moveTaskToBack(true)
+            }
+        })
         root.addView(TextView(this).apply {
             text = "Shared profile · Tap photo or name to edit"
             setPadding(0, 24, 0, 8)
@@ -307,17 +341,18 @@ class MainActivity : AppCompatActivity() {
                 !ServerService.isRunning -> ""
                 !ServerService.listening -> "Waiting for port 8080 · retrying automatically"
                 else -> {
-                    val cm = getSystemService(android.net.ConnectivityManager::class.java)
-                    val ip = cm.allNetworks.firstNotNullOfOrNull { network ->
-                        if (cm.getNetworkCapabilities(network)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) != true)
-                            return@firstNotNullOfOrNull null
-                        cm.getLinkProperties(network)?.linkAddresses?.map { it.address }
-                            ?.firstOrNull { it is java.net.Inet4Address }?.hostAddress
-                    }
+                    val addresses = runCatching {
+                        java.net.NetworkInterface.getNetworkInterfaces().toList()
+                            .sortedByDescending { it.name.startsWith("wlan") || it.name.startsWith("ap") }
+                            .flatMap { it.inetAddresses.toList() }
+                            .filterIsInstance<java.net.Inet4Address>()
+                            .filter { it.isSiteLocalAddress || it.isLinkLocalAddress }
+                            .map { "http://${it.hostAddress}:${ServerService.PORT}" }.distinct()
+                    }.getOrDefault(emptyList())
                     val allowRemote = prefs.getBoolean(KEY_ALLOW_REMOTE, true)
                     val remoteNote = if (allowRemote) "\nInternet / static IP: forward TCP port ${ServerService.PORT} to this phone" else ""
-                    if (ip == null) "Listening · connect to home Wi-Fi$remoteNote"
-                    else "Client address  http://$ip:${ServerService.PORT}$remoteNote"
+                    if (addresses.isEmpty()) "Listening · connect to Wi-Fi or a hotspot$remoteNote"
+                    else addresses.joinToString("\n", "Client address\n", remoteNote)
                 }
             }
             toggleBtn.postDelayed(this, 2500)

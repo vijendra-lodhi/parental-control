@@ -11,9 +11,12 @@ android {
         applicationId = "com.vijendra.client"
         minSdk = 29
         targetSdk = 35
-        versionCode = 5
-        versionName = "1.1.3"
+        versionCode = 6
+        versionName = "1.2.0"
     }
+
+    // The active server supplies the UI and its assets over the same authenticated origin.
+    sourceSets.getByName("main").assets.setSrcDirs(emptyList<String>())
 
     buildTypes {
         // Private, sideloaded updates must keep the certificate of the installed builds.

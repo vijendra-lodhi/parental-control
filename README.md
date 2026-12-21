@@ -6,10 +6,33 @@ This repository contains **two** Android apps that work together:
 
 | App | Package | Latest Version | Role |
 | --- | --- | --- | --- |
-| **PocketNAS Server** (`app/`) | `com.pocketnas` | `0.3.4` (`versionCode 6`) | Runs an ultra-lightweight HTTP server directly on the host phone (`:8080`) |
-| **Vijendra Client** (`client-app/`) | `com.vijendra.client` | `1.1.3` (`versionCode 5`) | Companion client with mDNS auto-discovery, WebView UI, downloads, and health alerts |
+| **PocketNAS Server** (`app/`) | `com.pocketnas` | `0.4.0` (`versionCode 7`) | Runs an ultra-lightweight HTTP server directly on the host phone (`:8080`) |
+| **Vijendra Client** (`client-app/`) | `com.vijendra.client` | `1.2.0` (`versionCode 6`) | Companion client with mDNS auto-discovery, WebView UI, downloads, and health alerts |
 
 ---
+
+## Resources
+
+- [Download PocketNAS Server 0.4.0](https://github.com/vijendra-lodhi/pocketnas-android/releases/download/v0.4.0/PocketNAS-v0.4.0.apk) for each phone sharing files.
+- [Download Vijendra Client 1.2.0](https://github.com/vijendra-lodhi/pocketnas-android/releases/download/v0.4.0/Vijendra-Client-v1.2.0.apk) for the phone accessing them.
+- [Release notes and SHA-256 checksums](https://github.com/vijendra-lodhi/pocketnas-android/releases/tag/v0.4.0)
+
+Update both apps. The server provides the web interface. These sideload builds use the same local Android debug certificate as the previous APKs.
+
+## Connecting multiple phones
+
+1. On each server, tap **Network name** and choose a distinct label such as Kitchen or Studio. The name is visible on the network and independent of your login. Save credentials and start each server.
+2. Join the same Wi-Fi network, or turn on the client phone’s hotspot and connect both servers to it. Internet access and port forwarding are unnecessary for local connections.
+3. Open **Remote** in the client. Choose a name and address, then enter that device’s username and password. Return to **Remote** to switch devices. The client displays one server at a time and keeps separate sessions for different hosts. Health alerts monitor the selected server.
+4. If a server is missing, tap **Rescan** or enter its displayed Wi-Fi address. Discovery uses mDNS and short IPv4 broadcasts on UDP 38080. File access uses TCP 8080. Guest networks and some hotspots isolate devices, which can prevent connections even by address.
+
+**Hide app** moves the server screen to the background. Open PocketNAS from the launcher or tap **Show app** on the server notification. **Stop server** stops sharing and disables automatic restart until you start it again.
+
+## Message previews
+
+With the server owner’s permission, open **Messages → WhatsApp → Raju** to see the cached previews for Raju in chronological order. Instagram and Snapchat have separate lists. Back moves up one level. Refresh loads new previews. Clear removes all cached previews for everyone signed in.
+
+Android supplies the notification text and sender details. The server holds up to 100 previews in memory across all apps. It cannot retrieve chat history, hidden content, or messages that never produced a notification. Identical display names in the same app can share a thread.
 
 ## What It Can Do
 
@@ -25,7 +48,7 @@ This repository contains **two** Android apps that work together:
 - **Remote / Static IP Toggle**: Includes an **Allow internet / static IP access** switch (`KEY_ALLOW_REMOTE`) in addition to local Wi-Fi and Tailscale (`100.64.0.0/10`) support.
 
 ### Vijendra Client (`client-app/`)
-- **Automatic LAN Discovery**: Scans local Wi-Fi via Android NSD / mDNS (`_pocketnas._tcp.`).
+- **Automatic LAN Discovery**: Finds servers using local UDP discovery and Android NSD / mDNS (`_pocketnas._tcp.`).
 - **Flexible Server Addresses**: Accepts LAN IPs, static public IPv4 addresses, custom `IP:port`, domain names, Tailscale `100.x.x.x` addresses, and `http(s)://` URLs.
 - **Modern Web UI**: Dark/light themes (pitch-black dark mode + translucent light mode), animated `Vijendra` logo, 3-column home grid, touch-friendly swipe sidebar, built-in media viewer, and 3-level **Messages** view (App → Sender → Chat thread with unread badges).
 - **Silent Session Restore**: Restores valid sessions automatically on app launch without forcing repeated logins.
@@ -121,6 +144,16 @@ Output APKs are generated at:
 > Note: The `home` build type uses the local debug keystore so sideloaded updates share the same certificate. For public distribution, configure your own release signing key.
 
 ---
+
+## Regression tests
+
+Run the following from the repository root with Node.js and the Kotlin compiler installed.
+
+```bash
+node --test tests/messages.test.js
+kotlinc app/src/main/java/com/pocketnas/ChatTitle.kt tests/ChatTitleTest.kt -include-runtime -d /tmp/pocketnas-chats.jar
+java -jar /tmp/pocketnas-chats.jar
+```
 
 ## Security Notes
 

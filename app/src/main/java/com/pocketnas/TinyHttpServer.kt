@@ -96,11 +96,11 @@ class TinyHttpServer(
                 if (it.hasNext()) { it.next(); it.remove() }
             }
             for (token in sessions) arr.put(token)
+            authPrefs.edit()
+                .putString("active_sessions_json", arr.toString())
+                .remove("active_sessions")
+                .apply()
         }
-        authPrefs.edit()
-            .putString("active_sessions_json", arr.toString())
-            .remove("active_sessions")
-            .apply()
     }
 
     fun invalidateSessions() {
@@ -542,8 +542,13 @@ class TinyHttpServer(
     }
 
     private fun serveCategory(type: String, out: OutputStream) {
+        if (!MainActivity.storageGranted(context)) {
+            sendSimple(out, 403, "Forbidden", "application/json", """{"error":"storage_permission_required"}""".toByteArray())
+            return
+        }
         val results = mutableListOf<File>()
-        val exts = when (type.lowercase()) {
+        val category = type.lowercase()
+        val exts = when (category) {
             "images" -> setOf("jpg", "jpeg", "png", "webp", "gif", "heic")
             "videos" -> setOf("mp4", "mkv", "webm", "mov", "avi", "3gp")
             "audio" -> setOf("mp3", "m4a", "wav", "flac", "ogg", "aac")
@@ -551,7 +556,7 @@ class TinyHttpServer(
             else -> emptySet()
         }
 
-        val roots = if (type.lowercase() == "downloads") {
+        val roots = if (category == "downloads") {
             listOf(File(storageRoot, "Download"))
         } else {
             listOf(storageRoot)
@@ -560,16 +565,16 @@ class TinyHttpServer(
         for (root in roots) {
             if (!root.exists()) continue
             walkFiles(root, results, maxFiles = 300) { f ->
-                if (type.lowercase() == "downloads" || type.lowercase() == "recent") true
+                if (category == "downloads" || category == "recent") true
                 else f.extension.lowercase() in exts
             }
         }
 
-        results.sortByDescending { it.lastModified() }
+        // Reading file metadata across Android's storage layer is expensive inside a comparator.
         val arr = JSONArray()
-        results.take(200).forEach { f ->
+        results.map { it to it.lastModified() }.sortedByDescending { it.second }.take(200).forEach { (f, modified) ->
             val rel = f.relativeTo(storageRoot).path.replace(File.separatorChar, '/')
-            arr.put(fileJson(f, rel))
+            arr.put(fileJson(f, rel, modified))
         }
         sendSimple(out, 200, "OK", "application/json", JSONObject().put("items", arr).toString().toByteArray())
     }
@@ -593,13 +598,14 @@ class TinyHttpServer(
         val arr = JSONArray()
         val apps = pm.getInstalledApplications(0)
             .filter { (it.flags and ApplicationInfo.FLAG_SYSTEM) == 0 }
-            .sortedBy { pm.getApplicationLabel(it).toString().lowercase() }
+            .map { it to pm.getApplicationLabel(it).toString() }
+            .sortedBy { it.second.lowercase() }
 
-        for (info in apps) {
+        for ((info, label) in apps) {
             val pkgInfo = try { pm.getPackageInfo(info.packageName, 0) } catch (_: Exception) { null }
             val apkSize = try { File(info.sourceDir).length() } catch (_: Exception) { 0L }
             arr.put(JSONObject().apply {
-                put("name", pm.getApplicationLabel(info).toString())
+                put("name", label)
                 put("pkg", info.packageName)
                 put("version", pkgInfo?.versionName ?: "")
                 put("size", apkSize)
@@ -608,14 +614,14 @@ class TinyHttpServer(
         sendSimple(out, 200, "OK", "application/json", JSONObject().put("apps", arr).toString().toByteArray())
     }
 
-    private fun fileJson(file: File, relPath: String): JSONObject {
+    private fun fileJson(file: File, relPath: String, modified: Long = file.lastModified()): JSONObject {
         val encoded = URLEncoder.encode(relPath, "UTF-8")
             .replace("+", "%20")
             .replace("%2F", "/")
         return JSONObject().apply {
             put("name", file.name)
             put("size", file.length())
-            put("modified", file.lastModified())
+            put("modified", modified)
             put("url", "/files/$encoded")
             put("mime", guessMime(file.name))
             put("isDir", false)
@@ -718,6 +724,9 @@ class TinyHttpServer(
                 }
             }
             synchronized(storageRoot) { Files.move(temp.toPath(), dest.toPath()) }
+        } catch (_: java.nio.file.FileAlreadyExistsException) {
+            sendSimple(out, 409, "Conflict", "application/json", """{"error":"file_exists"}""".toByteArray())
+            return
         } finally {
             temp.delete()
         }
